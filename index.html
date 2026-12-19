@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kill Team match tracker</title>
+<meta name="description" content="Kill Team score tracker, match journal, team stats and tournament meta.">
+<meta name="theme-color" content="#121314">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kill Team">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root,:root[data-theme]{color-scheme:dark;
+--bg:#121314;--panel:#1d1f21;--ink:#ecebe7;--mute:#a3a19b;--line:#34373a;
+--a:#e8641c;--b:#5d8fb8;--acc:#f28a1e;--win:#5cbf6b}
+body{background-image:repeating-linear-gradient(135deg,#ffffff05 0 2px,transparent 2px 12px)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big,.oswald{font-family:Oswald,Impact,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;min-width:44px;border:1px solid var(--line);background:var(--panel);border-radius:8px;cursor:pointer;padding:0 12px}
+button:hover{border-color:var(--mute)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select,input[type=text],input[type=number]{min-height:44px;font-size:16px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:0 10px;width:100%}
+label.f{font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
+header{background:#0a0a0b;color:#ece7dc;border-bottom:3px solid var(--acc)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:center;padding-block:14px}
+header h1{font-size:clamp(26px,5vw,40px);width:100%;text-align:center}
+.logo{display:flex;flex-direction:column;align-items:center;line-height:1;text-transform:uppercase;font-family:Oswald,sans-serif}
+.lg-top{display:flex;align-items:center;gap:10px;font-size:.42em;letter-spacing:.45em;color:var(--acc);font-weight:600;padding-left:.45em}
+.lg-top i{display:block;width:34px;height:2px;background:linear-gradient(90deg,transparent,var(--acc))}.lg-top i:last-child{transform:scaleX(-1)}
+.lg-main{font-size:1em;font-weight:700;letter-spacing:.08em;color:#f2efe8;margin-top:4px;text-shadow:0 2px 0 #000,0 0 18px rgba(242,138,30,.25)}
+.combo{position:relative}.combo input{width:100%;padding-right:44px}.cbtn{position:absolute;right:4px;top:50%;transform:translateY(-50%);min-height:36px;min-width:36px;padding:0;border:0;background:none;color:var(--acc);font-size:18px}
+.clist{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);max-height:300px;overflow-y:auto;margin:0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--acc);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.clist li{padding:10px 12px;border-radius:7px;cursor:pointer;color:var(--ink)}.clist li.on,.clist li:hover{background:#2b2e31}.clist li.sel{color:var(--acc);font-weight:700}.clist li.none{color:var(--mute);cursor:default}.clist mark{background:none;color:var(--acc);font-weight:700}
+.lg-main b{color:#0a0a0b;background:var(--acc);padding:0 .18em 0 .22em;margin-right:.12em;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);display:inline-block}
+header button{background:#2b2e31;border-color:#44494e;color:#ece7dc}
+nav{display:flex;gap:4px}
+nav a{color:#c9c3b6;text-decoration:none;font-family:Oswald,sans-serif;font-size:19px;padding:10px 14px 8px;border-bottom:4px solid transparent}
+nav a.on{color:#fff;border-color:var(--acc)}
+.tp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tp b{font-family:Oswald,sans-serif;font-weight:500;margin-right:4px;color:#b8b2a6}
+.tp button.on{background:var(--acc);border-color:var(--acc);color:#1b1c1d;font-weight:700}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.view{display:none}.view.on{display:block}
+.setup{background:var(--panel);border-bottom:1px solid var(--line)}
+.setup .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 16px;padding-block:14px;align-items:end}
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){.board{grid-template-columns:minmax(0,1fr)}}
+.pl{padding:18px 16px 24px;border-top:8px solid var(--c)}
+.pl.a{--c:var(--a)}.pl.b{--c:var(--b);border-left:1px solid var(--line)}
+@media(max-width:760px){.pl.b{border-left:0}}
+.head{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.who{font-size:13px;color:var(--mute);font-weight:600}
+.head input{font-family:Oswald,sans-serif;font-size:22px;font-weight:600;border:0;border-bottom:2px solid var(--line);border-radius:0;background:transparent;padding:0 2px}
+.total{background:var(--c);color:#fff;border-radius:10px;padding:6px 14px;text-align:center;flex:none}
+.total .big{font-size:52px;display:block}
+.total small{font-size:13px}
+.init{font-size:13px;background:var(--acc);color:#1b1c1d;border-radius:99px;padding:2px 10px;font-weight:600;display:inline-block;margin-top:4px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.op{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.op h3{font-size:20px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.op h3 span{font-size:26px;color:var(--c)}
+.op h3 em{font-style:normal;font-family:Inter,sans-serif;font-size:13px;color:var(--mute);font-weight:500;flex:1}
+.cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.cell{border:1px solid var(--line);border-radius:8px;text-align:center;padding:4px 0}
+.cell small{display:block;font-size:13px;color:var(--mute)}
+.cell b{font-family:Oswald,sans-serif;font-size:22px;font-weight:600}
+.cell.now{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.pm{display:flex;gap:8px}
+.pm button{flex:1;font-size:20px;font-weight:700}
+.pm button.plus{background:var(--c);color:#fff;border-color:var(--c)}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.cp{display:flex;align-items:center;gap:8px}
+.cp .big{font-size:30px;min-width:1.4em;text-align:center}
+.grade{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:10px 0 4px}
+.grade div{height:12px;border-radius:3px;background:var(--line)}
+.grade div.on{background:var(--c)}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.chips button.on{background:var(--c);color:#fff;border-color:var(--c);font-weight:600}
+label.chk{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px}
+label.chk input{width:20px;height:20px;accent-color:var(--c)}
+.result{background:var(--acc);color:#1b1c1d;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center}
+.result span{font-family:Oswald,sans-serif;font-size:24px}
+.result button{background:#1b1c1d;color:#fff;border-color:#1b1c1d;font-weight:600}
+.sec{max-width:1240px;margin:0 auto;padding:20px 16px}
+.sec h2{font-size:26px;margin-bottom:10px}
+.log ol{margin:0;padding-left:22px;font-size:14px;color:var(--mute);max-height:220px;overflow:auto}
+.dlg{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.dlg.open{display:flex}
+.dlg>div{background:var(--panel);border-radius:12px;padding:20px;max-width:380px}
+.dlg p{margin:0 0 14px}
+footer{font-size:13px;color:var(--mute);padding:8px 16px 30px;max-width:1240px;margin:0 auto}
+.hero{background:#1b1c1d;color:#ece7dc;border-top:1px solid #33373b}
+.hero .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;padding-block:22px}
+.hero b{font-family:Oswald,sans-serif;font-size:48px;font-weight:600;display:block;line-height:1}
+.hero b.pct{color:var(--acc)}
+.hero small{color:#b8b2a6;font-size:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}html{overflow-x:clip}
+.card h3{font-size:20px;margin-bottom:10px}
+.cc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:36px}.cc>summary::-webkit-details-marker{display:none}.cc>summary h3{margin:0}.cc>summary::after{content:'▾';color:var(--acc);font-size:20px;transition:transform .15s}.cc:not([open])>summary::after{transform:rotate(-90deg)}.cc[open]>summary{margin-bottom:8px}
+.br{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px;margin-bottom:8px}
+.br .t{height:18px;border-radius:4px;background:var(--line);overflow:hidden;display:flex}
+.br .t i{background:var(--win);display:block}.br .t u{background:var(--acc);display:block}
+.br .n{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.br .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{color:var(--mute);font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--panel)}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.W{color:var(--win);font-weight:700}td.L{color:var(--a);font-weight:700}td.D{color:var(--mute);font-weight:700}
+td button{min-height:36px;font-size:13px}
+.filter{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.mm{grid-column:1/-1;background:var(--bg);border-radius:8px;padding:10px 12px;font-size:15px}
+.mm b{font-family:Oswald,sans-serif;font-size:22px;font-weight:600}
+.br .t.c{position:relative}.br .t.c::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid var(--ink);opacity:.5}
+.br .t i.lo{background:var(--a)}
+.br.click{cursor:pointer;border-radius:6px}.br.click:hover{background:var(--bg)}
+.h2h{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.h2h b{font-family:Oswald,sans-serif;font-size:28px;font-weight:600;display:block;line-height:1.1}
+.h2h small{color:var(--mute);font-size:13px}
+.h2h h3{grid-column:1/-1;font-size:22px}
+.link{background:var(--panel);border-bottom:1px solid var(--line)}.link .wrap{padding-block:14px}
+.link h3{font-size:20px;margin-bottom:6px}
+.hits{display:grid;gap:6px;margin-top:8px}.hits button{text-align:left;display:flex;justify-content:space-between;gap:10px}
+.hits small{color:var(--mute)}
+table.st{background:transparent;font-size:14px}
+table.st th{padding:0;white-space:nowrap}
+table.st td{padding:8px 6px;white-space:nowrap}
+table.st td:first-child{white-space:normal;min-width:8em}
+.th{border:0;background:none;min-height:40px;min-width:0;padding:0 6px;font-size:13px;font-weight:600;color:var(--mute);width:100%;text-align:inherit}
+.th[aria-sort=ascending],.th[aria-sort=descending]{color:var(--ink)}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+.wp{display:inline-block;min-width:3.2em;text-align:center;border-radius:99px;padding:1px 8px;font-weight:700;color:#fff}
+.wp.hi{background:var(--win)}.wp.lo{background:var(--a)}
+@media(max-width:600px){.card{padding:10px 8px}table.st{font-size:12px;width:100%}table.st td{padding:7px 2px}table.st td:first-child{min-width:0;white-space:normal;line-height:1.2;word-break:break-word}.th{padding:0 2px;font-size:11.5px;min-height:34px}.wp{min-width:0;padding:1px 4px;font-size:11.5px}}
+td.pos{color:var(--win);font-weight:600}td.neg{color:var(--a);font-weight:600}
+#statCards{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}
+.sh{grid-column:1/-1;font-size:26px}
+.go{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}.go .clr{background:var(--panel)!important;color:var(--ink)!important;border-color:var(--line)!important}.go button{width:100%;min-height:52px;background:var(--a);border-color:var(--a);color:#fff;font-family:Oswald,sans-serif;font-size:22px}
+.strip{display:flex;gap:8px;align-items:center;justify-content:space-between;max-width:640px;margin:0 auto;padding:8px 10px 0;font-size:13px;color:var(--mute)}
+.strip button{min-height:36px;font-size:13px;flex:none}
+.sb{max-width:640px;margin:0 auto;padding:8px 10px 4px}
+.ca{--c:var(--a)}.cb{--c:var(--b)}
+.sbh{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);gap:6px;margin-bottom:4px}
+.pn{background:var(--c);color:#fff;border-radius:10px;padding:6px 8px;text-align:center}
+.pn .nm{font-size:14px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pn .vp{font-family:Oswald,sans-serif;font-size:46px;font-weight:600;line-height:1;display:block}
+.pn .in{display:inline-block;font-size:12px;font-weight:700;background:#0a0a0b;color:var(--acc);border-radius:99px;padding:1px 8px}
+.pn .gi{min-height:26px;font-size:12px;padding:0 8px;background:transparent;color:#fff;border-color:#ffffff80;border-radius:99px}
+.pn small{display:block;font-size:12px}
+.tpc{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--mute)}
+.tpc b{font-family:Oswald,sans-serif;font-size:34px;color:var(--ink);line-height:1}
+.r{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.ctl{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center}
+.ctl b{font-family:Oswald,sans-serif;font-size:28px;font-weight:600;line-height:1}
+.ctl small{display:block;font-size:12px;color:var(--mute);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl button{min-width:0;padding:0;font-size:22px;font-weight:700}
+.ctl button.p{background:var(--c);border-color:var(--c);color:#fff}
+.lb{text-align:center;font-family:Oswald,sans-serif;font-size:17px;line-height:1.1}
+.lb small{display:block;font-family:Inter,sans-serif;font-size:11px;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+.dt{max-width:1240px;margin:10px auto 0;padding:0 10px}
+.dt summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-family:Oswald,sans-serif;font-size:18px;padding:0 10px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.endbar{max-width:640px;margin:6px auto 0;padding:0 10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tacbox{max-height:85vh;overflow:auto;width:min(100%,440px)}
+.tacbox h4{font-size:13px;color:var(--mute);margin:10px 0 4px;font-weight:600}
+.tacg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.tacg button.on{background:var(--acc);border-color:var(--acc);color:#1b1c1d;font-weight:600}
+.oplink{background:none;border:0;padding:0;min-height:0;color:inherit;font:inherit;text-align:left;text-decoration:underline dotted var(--acc);text-underline-offset:3px;cursor:pointer}.oplink:hover{color:var(--acc)}
+.ogrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px}.ogrid div{background:#151617;border:1px solid var(--line);border-radius:9px;padding:8px 10px}.ogrid b{display:block;font:700 22px/1.1 Oswald,sans-serif}.ogrid small{color:var(--mute);font-size:12px}.ogrid b.pct{color:var(--acc)}
+.tinfo .olist{list-style:none;padding:0;margin:4px 0 0}.olist li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.olist li span:last-child{color:var(--mute);white-space:nowrap}
+.teamrow{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:10px;align-items:start}.teamrow .opsc label{white-space:nowrap}.favrow{display:flex;gap:6px}.fav{flex:none;font-size:22px;padding:0;width:44px}.fav[aria-pressed=true]{color:var(--acc);border-color:var(--acc)}
+.coll{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:8px;margin-top:8px}
+.ci{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 6px 4px 12px}
+.ci.own{border-color:var(--win);box-shadow:inset 4px 0 0 var(--win)}
+.ci .ck{display:flex;align-items:center;justify-content:center;width:44px;height:44px;cursor:pointer;flex:none}
+.ci .tn{flex:1;text-align:left;border:0;background:none;padding:0 4px;font-size:16px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.tinfo p{margin:8px 0;white-space:pre-line}.tinfo h4{font-size:13px;color:var(--mute);margin:14px 0 4px;font-weight:600}
+.arch{display:flex;flex-wrap:wrap;gap:6px}.arch span{background:#1b1c1d;color:#ece7dc;border-radius:99px;padding:3px 12px;font-size:14px;font-weight:600}
+.tinfo ul{margin:0;padding-left:20px}.tinfo pre{white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;color:var(--mute);margin:6px 0 0}
+.ci input{width:20px;height:20px;accent-color:var(--win)}
+.ci .fav{border:0;background:none}
+@media(max-width:600px){nav{overflow-x:auto;max-width:100%}nav a{flex:none}}
+.tsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px;margin-bottom:12px}
+.tsum div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.tsum b{font-family:Oswald,sans-serif;font-size:24px;display:block;line-height:1.1}.tsum small{font-size:13px;color:var(--mute)}
+table.trk{font-size:14px}table.trk th,table.trk td{white-space:nowrap;padding:8px 8px}table.trk td.n{text-align:right;font-variant-numeric:tabular-nums}
+table.trk th.g{border-bottom:3px solid var(--a)}table.trk th.o{border-bottom:3px solid var(--b)}
+.tprow{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}.ptp{min-height:52px;font-family:Oswald,sans-serif;font-size:18px}
+.ntp{min-height:52px;background:var(--acc)!important;border-color:var(--acc)!important;color:#1b1c1d!important;font-family:Oswald,sans-serif;font-size:20px}
+.ctl button{background:#3a1d1b;border-color:#d9463b;color:#ff6b5e}
+.ctl button.p{background:#2f8f3e!important;border-color:#2f8f3e!important;color:#fff!important}
+#playView{padding-bottom:80px}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:#1b1c1d;color:#fff;border:2px solid var(--acc);font-family:Oswald,sans-serif;font-size:28px;z-index:8;box-shadow:0 4px 14px #0006}
+.kwp{position:fixed;inset:0;background:var(--bg);z-index:10;overflow:auto;padding:12px 16px 40px}
+.kwh{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:0 auto 10px}
+.kwp>input,.kwp>div,.kwp>p{max-width:760px;margin-inline:auto}
+.kwp h3{font-size:18px;margin:18px 0 6px;color:var(--a)}
+.kw{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px}
+.kw b{display:block;font-size:16px}.kw span{font-size:15px;color:var(--ink)}
+.lg{font-size:14px;color:var(--mute);max-height:260px;overflow:auto}
+[hidden]{display:none!important}
+@media(max-width:600px){header h1{font-size:28px}.top{padding-block:8px;gap:8px}nav a{font-size:16px;padding:8px 8px 6px}#matchBar{flex-wrap:nowrap}#matchBar .tp b{display:none}#matchBar button{min-height:40px;padding:0 10px}}
+.sync{font-size:13px;color:#b8b2a6}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.br .t i,.br .t u{transition:width .3s}}
+</style><script>
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <h1 class="logo" aria-label="Plub's KT Tracker"><span class="lg-top"><i></i>Plub's<i></i></span><span class="lg-main"><b>KT</b> Tracker</span></h1>
+    <nav><a href="#match" id="nav-match">Match</a><a href="#history" id="nav-history">Tracker</a><a href="#stats" id="nav-stats">My stats</a><a href="#meta" id="nav-meta">Meta</a><a href="#collection" id="nav-collection">Collection</a></nav>
+  </div>
+  <div class="wrap top" id="matchBar" style="padding-top:0">
+    <div class="tp" id="tp"><b>Turning point</b></div>
+    <div class="bar"><button id="undo">Undo</button></div>
+  </div>
+</header>
+
+<div class="view" id="v-match">
+  <section class="setup" id="setupView"><div class="wrap">
+    <h2 class="sh">Set up the match</h2>
+    <div><label class="f" for="nm0">Your name</label><input type="text" id="nm0" data-a="name" data-i="0"></div>
+    <div><label class="f" for="nm1">Opponent's name</label><input type="text" id="nm1" data-a="name" data-i="1"></div>
+    <div class="teamrow"><div><label class="f" for="myTeam">My team</label><select id="myTeam" data-k="myTeam"></select><input type="text" id="myTeamO" data-k="myTeam" placeholder="Team name" hidden style="margin-top:6px"></div><div class="opsc"><label class="f" for="en1"># of Operatives</label><select id="en1" data-a="enemies" data-i="1"></select></div></div>
+    <div class="teamrow"><div><label class="f" for="oppTeam">Opponent's team</label><select id="oppTeam" data-k="oppTeam"></select><input type="text" id="oppTeamO" data-k="oppTeam" placeholder="Team name" hidden style="margin-top:6px"></div><div class="opsc"><label class="f" for="en0"># of Operatives</label><select id="en0" data-a="enemies" data-i="0"></select></div></div>
+    <div><label class="f" for="zone">Killzone</label><select id="zone" data-k="zone"></select><input type="text" id="zoneO" data-k="zone" placeholder="Killzone name" hidden style="margin-top:6px"></div>
+    <div><label class="f" for="mapNo">Map number</label><select id="mapNo"><option value="">Choose…</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+    <div><label class="f" for="crit">Crit Op</label><select id="crit"></select></div>
+    <div id="critOtherBox"><label class="f" for="critOther">Crit Op name</label><input type="text" id="critOther" placeholder="Type the name"></div>
+    <div><label class="f" for="ini">Initiative in turning point 1</label><select id="ini"><option value="0">Me</option><option value="1">Opponent</option></select></div>
+    <div id="mm" class="mm" hidden></div>
+    <div class="go"><button id="clearSetup" class="clr">Reset</button><button id="start">Start match</button></div>
+  </div></section>
+  <div id="playView">
+    <div class="strip"><span id="strip"></span><button id="editSetup">Edit setup</button></div>
+    <div id="result"></div>
+    <main class="sb" id="board"></main>
+    <div class="endbar"><div class="tprow"><button id="prevTp" class="ptp" data-a="tp">Last TP</button><button id="nextTp" class="ntp" data-a="tp">Next turning point</button></div></div>
+    <details class="dt"><summary>Tac Ops, Primary Ops and VP by turning point</summary><div class="board" id="details"></div></details>
+    <div class="endbar" style="margin-top:10px"><button id="end">End game</button><button id="reset">New match</button></div>
+    <details class="dt"><summary>Match log</summary><ol id="log" class="lg"></ol></details>
+  <footer>Each op scores up to 6 VP. Kill Op VP is your kill grade (up to 5) plus 1 if your grade beats your opponent's at the end. The Primary Op adds half that op's VP, rounded up, so a perfect game is 21 VP. Crit Ops, Tac Ops and the kill grade table follow the Approved Ops 2026 mission cards. Both players start with 3CP (2CP plus 1CP from the first Strategy phase). At each new turning point the player with initiative gains 1CP and the other gains 2CP. Kill grade table and scoring follow Approved Ops.</footer>
+  </div>
+</div>
+
+<div class="view" id="v-history">
+  <section class="sec">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Game tracker</h2>
+      <div class="row"><button id="expCsv">Export spreadsheet (.csv)</button><button id="cpTsv">Copy for Sheets</button></div></div>
+    <p class="sync" id="sync1" style="color:var(--mute);margin:0 0 4px"></p>
+    <p class="note" id="expMsg" style="margin:0 0 10px"></p>
+    <div class="tsum" id="tsum"></div>
+    <div class="filter"><div><label class="f" for="tQ">Filter games</label><input type="text" id="tQ" placeholder="Team, opponent, killzone, op…"></div></div>
+    <div class="scroll"><table class="trk" id="histTable"><thead id="histHead"></thead><tbody id="histBody"></tbody></table></div>
+  </section>
+</div>
+
+<div class="view" id="v-stats">
+  <section class="link"><div class="wrap">
+    <div id="linkBox"></div>
+  </div></section>
+  <section class="hero"><div class="wrap" id="heroStats"></div></section>
+  <section class="sec">
+    <div class="filter">
+      <div id="srcBox" hidden><label class="f" for="fSrc">Games to include</label><select id="fSrc"><option value="both">Logged and tournament games</option><option value="log">Only games I logged here</option><option value="st">Only tournament games</option></select></div>
+      <div><label class="f" for="fSeason">Season</label><select id="fSeason"></select></div>
+      <div><label class="f" for="fTeam">Only games with my team</label><select id="fTeam"></select></div>
+      <div><label class="f" for="fOpp">Only games vs faction</label><select id="fOpp"></select></div>
+    </div>
+    <div class="grid2" id="statCards"></div>
+    <details class="card cc" id="evCard" data-k="My tournaments" hidden style="margin-top:16px" open><summary><h3>My tournaments</h3></summary><div style="overflow-x:auto"><table class="stack"><thead><tr><th>Date</th><th>Event</th><th>Team</th><th>Place</th><th>Record</th></tr></thead><tbody id="evBody"></tbody></table></div></details>
+    <p class="note" style="margin-top:14px">Tap a block's title to collapse or expand it; the app remembers your choice. Tap any column heading to sort; tap again to flip the order. GP is games played, Win is win rate (wins only), VP and Opp are your and your opponents' average VP per game, and +/- is the average margin.</p>
+  </section>
+</div>
+
+<div class="view" id="v-meta">
+  <section class="hero"><div class="wrap" id="metaHero"><div><b>…</b><small>Loading tournament data</small></div></div></section>
+  <section class="sec">
+    <div class="filter">
+      <div><label class="f" for="mSeason">Season</label><select id="mSeason"></select></div>
+      <div><label class="f" for="mTeamQ">Team</label><div class="combo" data-for="mTeam"><input id="mTeamQ" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Type or pick a team" role="combobox" aria-expanded="false" aria-controls="mTeamL"><button type="button" class="cbtn" tabindex="-1" aria-label="Show all teams">▾</button><ul id="mTeamL" class="clist" role="listbox" hidden></ul><select id="mTeam" hidden></select></div></div>
+      <div><label class="f" for="mVsQ">Against</label><div class="combo" data-for="mVs"><input id="mVsQ" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Every team" role="combobox" aria-expanded="false" aria-controls="mVsL"><button type="button" class="cbtn" tabindex="-1" aria-label="Show all teams">▾</button><ul id="mVsL" class="clist" role="listbox" hidden></ul><select id="mVs" hidden></select></div></div>
+      <div><label class="f" for="mMin">Hide teams with fewer games than</label><select id="mMin"><option>0</option><option>20</option><option selected>50</option><option>100</option><option>250</option></select></div>
+    </div>
+    <div id="h2h"></div>
+    <div class="grid2">
+      <div class="card"><h3 id="mxTitle">Matchups</h3><div id="mx"></div></div>
+      <div class="card"><h3>Team win rates</h3><div id="tw"></div></div>
+    </div>
+    <p class="note" style="margin-top:14px" id="metaNote"></p>
+  </section>
+</div>
+
+<datalist id="teams"></datalist><datalist id="zones"></datalist>
+<div class="view" id="v-collection">
+  <section class="sec">
+    <h2>My collection</h2>
+    <p class="note" style="font-size:15px;margin-bottom:12px">Tick the box to add a team to your collection. Tap a team name for its overview, operatives and Tac Op archetypes. Star a team to put it at the top of the My team list when you set up a match.</p>
+    <div class="filter"><div><label class="f" for="cShow">Show</label><select id="cShow"><option value="all">All teams</option><option value="own">Only teams I own</option></select></div><div><label class="f" for="cQ">Search</label><input type="text" id="cQ" placeholder="Team name"></div></div>
+    <p class="note" id="cCount"></p>
+    <div class="coll" id="coll"></div>
+  </section>
+</div>
+<div class="dlg" id="oppDlg"><div class="tacbox tinfo"><h3 class="oswald" id="odName" style="font-size:26px"></h3><div id="odBody"></div><div class="row" style="margin-top:14px"><button id="odClose">Close</button></div></div></div>
+<div class="dlg" id="teamDlg"><div class="tacbox tinfo"><h3 class="oswald" id="tiName" style="font-size:26px"></h3><div id="tiBody"></div><div class="row" style="margin-top:14px"><button id="tiOwn"></button><button id="tiClose">Close</button></div></div></div>
+<button id="kwFab" class="fab" aria-label="Keyword glossary" hidden>?</button>
+<div class="kwp" id="kwPanel" hidden><div class="kwh"><h2 class="oswald" style="font-size:26px">Keywords</h2><button id="kwClose" aria-label="Close glossary">Close</button></div>
+<input type="text" id="kwQ" placeholder="Search keywords, e.g. Lethal or Conceal" aria-label="Search keywords"><div id="kwList"></div>
+<p class="note">Short summaries checked against Games Workshop's free Kill Team Lite rules and Approved Ops. Check the full core rules for exact wording.</p></div>
+<div class="dlg" id="tacDlg"><div class="tacbox"><h3 class="oswald" id="tacTitle" style="font-size:22px;margin-bottom:10px">Which Tac Op?</h3><div id="tacList"></div><div class="row" style="margin-top:12px"><button id="tacCancel">Cancel</button></div></div></div>
+<div class="dlg" id="dlg"><div><p id="dlgText"></p><div class="row"><button id="dlgYes">Yes</button><button id="dlgNo">Cancel</button></div></div></div>
+
+<script>
+{
+const CRIT26=['Secure','Loot','Transmission','Align Data-spirits','Sacred Ground','Key Extraction','Signal Pulse','Unlock Archeotech','Sequence Code'];
+const CRIT25=['Orb','Stake Claim','Energy Cells','Download','Data','Reboot'];
+const critNo=n=>{const i=CRIT26.indexOf(n);return i<0?'':'#'+(i+1)+' '};
+const TAC={'Recon':['Scan Enemy Position','Flare Signal','Scout Ahead'],'Seek & Destroy':['Trophies','Blood Rites','Targeted for Elimination'],'Security':['Seekers','Secure Perimeter','Ritual'],'Infiltration':['Sabotage','Place Devices','Intercept Enemy Plans'],'Approved Ops 2025':['Flank','Retrieval','Scout Enemy Movement','Envoy','Plant Banner','Martyrs','Rout','Sweep and Clear','Dominate','Track Enemy','Plant Devices','Steal Intelligence'],'Other':['Other']};
+const TEAMS=['Angels of Death','Battleclade','Blades of Khaine','Blooded','Brood Brothers','Canoptek Circle','Celestian Insidiants','Chaos Cult','Corsair Voidscarred','Death Korps','Deathwatch','Elucidian Starstriders','Exaction Squad','Exodite Dragon Masters','Farstalker Kinband','Fellgor Ravagers','Gellerpox Infected','Goremongers','Hand of the Archon','Hearthkyn Salvagers','Hernkyn Yaegir','Hierotek Circle','Hunter Clade','Imperial Navy Breachers','Inquisitorial Agents','Kasrkin','Kommandos','Legion of the Damned','Legionary','Mandrakes','Murderwing','Nemesis Claw','Nobz Mob','Novitiates','Pathfinders','Phobos Strike Team','Plague Marines','Ratlings','Raveners','Sanctifiers','Scout Squad','Spectre Squad','Strike Force Variel','Tempestus Aquilons','Vespid Stingwings','Veteran Guardsmen','Void-Dancer Troupe','Warp Coven','Wolf Scouts','Wrecka Krew','Wyrmblade','XV26 Stealth Battlesuits'];
+const ZONES=['Armageddon','Hivesprawl','Tomb World','Volkus','Bheta-Decima','Octarius','Gallowdark'];
+const KG={5:[1,2,3,4,5],6:[1,2,3,5,6],7:[1,3,4,6,7],8:[2,3,5,6,8],9:[2,4,5,7,9],10:[2,4,6,8,10],11:[2,4,7,9,11],12:[2,5,7,10,12],13:[3,5,8,10,13],14:[3,6,8,11,14]};
+const KEY='kt-tracker-v1',HKEY='kt-history-v1';
+const PN={crit:'Crit Op',tac:'Tac Op',kill:'Kill Op'};
+const blank=n=>({name:n,cp:3,crit:[0,0,0,0],tac:[0,0,0,0],tacName:'',tacOther:'',revealed:false,kills:0,enemies:10,primary:'',showPrimary:false});
+const fresh=()=>({tp:1,init:0,critName:'Secure',critOther:'',over:false,saved:false,myTeam:'',oppTeam:'',zone:'',mapNo:'',p:[blank('Me'),blank('Opponent')],log:[]});
+let S,hist=[],H=[],db=null,uid=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.p)S=fresh();
+S=Object.assign(fresh(),S);if(S.started==null)S.started=S.log.length>0;
+try{H=JSON.parse(localStorage.getItem(HKEY))||[]}catch(e){H=[]}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const saveLocalH=()=>{try{localStorage.setItem(HKEY,JSON.stringify(H))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const grade=p=>(KG[p.enemies]||KG[10]).filter(x=>p.kills>=x).length;
+const killVP=i=>{const g=grade(S.p[i]),o=grade(S.p[1-i]);return Math.min(6,g+(S.over&&g>o?1:0))};
+const ops=i=>{const p=S.p[i];return{crit:Math.min(6,sum(p.crit)),tac:Math.min(6,sum(p.tac)),kill:killVP(i)}};
+const total=i=>{const o=ops(i),p=S.p[i];let t=o.crit+o.tac+o.kill;if(S.over&&p.primary)t+=Math.ceil(o[p.primary]/2);return t};
+const tacLabel=p=>p.tacName==='Other'?(p.tacOther||'Other'):p.tacName;
+const critLabel=()=>S.critName==='Other'?(S.critOther||'Other'):critNo(S.critName)+S.critName;
+const $=id=>document.getElementById(id);
+function act(msg,fn){hist.push(JSON.stringify(S));if(hist.length>200)hist.shift();fn();if(msg)S.log.unshift(`TP${S.tp}: ${msg}`);save();render()}
+const ask=(t,cb)=>{$('dlgText').textContent=t;$('dlgYes').textContent='Yes';$('dlgNo').textContent='Cancel';$('dlg').classList.add('open');$('dlgYes').onclick=()=>{$('dlg').classList.remove('open');cb()};$('dlgNo').onclick=()=>$('dlg').classList.remove('open')};
+
+$('crit').innerHTML=`<optgroup label="Approved Ops 2026">${CRIT26.map((c,i)=>`<option value="${c}">#${i+1} ${c}</option>`).join('')}</optgroup><optgroup label="Approved Ops 2025">${CRIT25.map(c=>`<option>${c}</option>`).join('')}</optgroup><option>Other</option>`;
+const fillSel=(id,list,ph)=>$(id).innerHTML=`<option value="">${ph}</option>`+list.map(t=>`<option>${esc(t)}</option>`).join('')+'<option value="__o">Other…</option>';
+let FAV=[],OWN=[];try{FAV=JSON.parse(localStorage.getItem('kt-favs'))||[]}catch(e){}try{OWN=JSON.parse(localStorage.getItem('kt-own'))||[]}catch(e){}
+function fillMine(){const v=$('myTeam').value;$('myTeam').innerHTML='<option value="">Choose team…</option>'+(FAV.length?`<optgroup label="Favorites">${FAV.map(t=>`<option>${esc(t)}</option>`).join('')}</optgroup>`:'')+(OWN.some(t=>!FAV.includes(t))?`<optgroup label="My collection">${OWN.filter(t=>!FAV.includes(t)).map(t=>`<option>${esc(t)}</option>`).join('')}</optgroup>`:'')+(FAV.length||OWN.length?'<optgroup label="All teams">':'')+TEAMS.map(t=>`<option>${esc(t)}</option>`).join('')+(FAV.length||OWN.length?'</optgroup>':'')+'<option value="__o">Other…</option>';$('myTeam').value=v;favState()}
+function favState(){if(!$('favBtn'))return;const t=S.myTeam,on=!!t&&FAV.includes(t);$('favBtn').textContent=on?'★':'☆';$('favBtn').setAttribute('aria-pressed',on);$('favBtn').disabled=!t}
+async function saveFav(){try{localStorage.setItem('kt-favs',JSON.stringify(FAV));localStorage.setItem('kt-own',JSON.stringify(OWN))}catch(e){}if(db&&uid){try{await db.doc(`data/users/${uid}/favs`).set({teams:FAV,owned:OWN})}catch(e){}}}
+function renderColl(){
+  const q=$('cQ').value.trim().toLowerCase(),only=$('cShow').value==='own';
+  const L=TEAMS.filter(t=>(!only||OWN.includes(t))&&(!q||t.toLowerCase().includes(q))).sort((a,b)=>(FAV.includes(b)-FAV.includes(a))||(OWN.includes(b)-OWN.includes(a)));
+  $('cCount').textContent=`You own ${OWN.length} of ${TEAMS.length} teams${FAV.length?', '+FAV.length+' starred':''}.`;
+  $('coll').innerHTML=L.map(t=>{const o=OWN.includes(t),f=FAV.includes(t);const ar=(tinfo(t)?.a||[]).join(', ');return `<div class="ci${o?' own':''}"><label class="ck"><input type="checkbox" data-own="${esc(t)}"${o?' checked':''} aria-label="I own ${esc(t)}"></label><button class="tn" data-info="${esc(t)}">${esc(t)}${ar?`<small style="display:block;font-size:12px;color:var(--mute);text-decoration:none">${esc(ar)}</small>`:''}</button><button class="fav" data-fav="${esc(t)}" aria-pressed="${f}" aria-label="Favorite ${esc(t)}">${f?'★':'☆'}</button></div>`}).join('')||'<p class="empty">No teams match.</p>';
+}
+function toggleFav(t){FAV=FAV.includes(t)?FAV.filter(x=>x!==t):[...FAV,t].sort();if(FAV.includes(t)&&!OWN.includes(t))OWN=[...OWN,t].sort();saveFav();fillMine();renderColl()}
+$('coll').addEventListener('change',e=>{const t=e.target.dataset.own;if(!t)return;OWN=e.target.checked?[...OWN,t].sort():OWN.filter(x=>x!==t);if(!e.target.checked)FAV=FAV.filter(x=>x!==t);saveFav();fillMine();renderColl()});
+$('coll').addEventListener('click',e=>{const b=e.target.closest('[data-fav]');if(b)toggleFav(b.dataset.fav)});
+$('cQ').oninput=$('cShow').onchange=renderColl;
+let TI=null;fetch('teams.json').then(r=>r.json()).then(j=>{TI={};for(const k in j)TI[k.toLowerCase()]=j[k];renderColl()}).catch(()=>{});
+const tinfo=t=>TI&&TI[t.toLowerCase()];
+const UPD=[{"d": "2 Dec 2026", "t": "Kill Team rules update, December 2026", "u": "https://www.warhammer-community.com/en-gb/articles/nvmk1oyg/the-kill-team-rules-update-december-2026/", "m": {"Wrecka Krew": "Dominate Tac Op now scores for 13-wound operatives instead of 12, which helps 12-wound teams.", "Brood Brothers": "The Magus's Spiritual Leader no longer lets the team ignore Piercing.", "Celestian Insidiants": "Saintly Relics leaves a longer gap before the second damage shrug.", "Chaos Cult": "Sickening Aura's injury effect now works only within control range, and Malefic Vortex's range drops from 2\" to 1\".", "Deathwatch": "The Bombard's frag cannon gains Rending, and Suffer Not the Alien gives Ceaseless against non-Imperium enemies or Relentless against xenos.", "Elucidian Starstriders": "Stake Claim no longer affects Privateer Support Assets.", "Exodite Dragon Masters": "Leap now uses 4\" of the movement restriction, so no extra inch of movement.", "Hernkyn Yaegir": "Hidden Engagement grants Ceaseless instead of Balanced, and it can stack with Ceaseless.", "Hierotek Circle": "The Technomancer's Canoptek Repair healing is more reliable.", "Imperial Navy Breachers": "System Override Device works as a cheaper replacement for Breach.", "Inquisitorial Agents": "The Interrogator and Tome-skull can no longer lower an enemy's Atk below 2 with Sanctification, and Absolute Authority now costs 2CP.", "Murderwing": "Flying Charge increases from 6\" to 7\".", "Pathfinders": "Seek at 5 Markerlights is limited to a range where the opponent can charge back.", "Ratlings": "Shoot and Hide can let them ignore rampart visibility when shooting from Vantage terrain.", "Warp Coven": "Sorcerers gain a 2-action counteract. Rubric Marines and Tzaangors are unchanged."}}, {"d": "28 Oct 2026", "t": "Kill Team October update", "u": "https://www.warhammer-community.com/en-gb/articles/k04goqrk/kill-team-october-update/", "m": {"Blooded": "Can now use the Breach action in Killzone: Tomb World. Also a minor rules clarification.", "Chaos Cult": "Can now use the Breach action in Killzone: Tomb World.", "Exaction Squad": "Can now use the Breach action in Killzone: Tomb World.", "Fellgor Ravagers": "Can now use the Breach action in Killzone: Tomb World.", "Gellerpox Infected": "Can now use the Breach action in Killzone: Tomb World.", "Hunter Clade": "Can now use the Breach action in Killzone: Tomb World.", "Inquisitorial Agents": "Can now use the Breach action in Killzone: Tomb World. Also a minor rules clarification.", "Legionary": "Can now use the Breach action in Killzone: Tomb World.", "Ratlings": "Can now use the Breach action in Killzone: Tomb World.", "Vespid Stingwings": "Can now use the Breach action in Killzone: Tomb World. Also a minor rules clarification.", "Exodite Dragon Masters": "Several clarifications to MOUNTED movement. Sprint and Turn can't move them within engagement range of enemies while on a Conceal order.", "Brood Brothers": "A small rules clarification (FAQ).", "Canoptek Circle": "A small rules clarification (FAQ).", "Celestian Insidiants": "A small rules clarification (FAQ).", "Deathwatch": "A small rules clarification (FAQ).", "Goremongers": "A small rules clarification (FAQ).", "Hand of the Archon": "A small rules clarification (FAQ).", "Hernkyn Yaegir": "A small rules clarification (FAQ).", "Nemesis Claw": "A small rules clarification (FAQ).", "Novitiates": "A small rules clarification (FAQ).", "Pathfinders": "A small rules clarification (FAQ).", "Phobos Strike Team": "A small rules clarification (FAQ).", "Void-Dancer Troupe": "A small rules clarification (FAQ).", "XV26 Stealth Battlesuits": "A small rules clarification (FAQ)."}}, {"d": "26 Aug 2026", "t": "Kill Team balance update, August 2026", "u": "https://www.warhammer-community.com/en-gb/articles/1b6ozyec/kill-team-balance-update-frenzy-storms-and-burrowing-beasties/", "m": {"Fellgor Ravagers": "Frenzy protects less against shooting: an attack with two or more normal successes can now incapacitate a frenzied operative.", "Goremongers": "Only one Aspirant can surge per turn, but their shooting profiles were improved.", "Hierotek Circle": "Regeneration now starts the turn after an operative is brought back.", "Raveners": "They lose some Wounds and must leave their Tunnel to complete the Dominate Tac Op.", "Wolf Scouts": "Operatives must be fully inside the elemental storm to benefit from it."}}];
+let tiTeam='';
+function showTeam(t){tiTeam=t;const i=tinfo(t);$('tiName').textContent=t;
+  $('tiBody').innerHTML=i?`<h4>Tac Op archetypes</h4><div class="arch">${i.a.map(a=>`<span>${esc(a)}</span>`).join('')}</div><h4>Overview</h4><p>${esc(i.d)}</p><h4>Operatives</h4><ul>${i.o.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><details><summary style="cursor:pointer;margin-top:10px;font-size:14px">Full roster rules</summary><pre>${esc(i.c)}</pre></details>${i.pdf?`<p style="margin-top:10px"><a href="${i.pdf}" target="_blank" rel="noopener">Official team rules PDF</a></p>`:''}`:'<p class="note">No details for this team yet.</p>';
+  const ups=UPD.filter(u=>u.m[t]);
+  $('tiBody').innerHTML+=`<h4>Updates and FAQs</h4>${ups.length?ups.map(u=>`<div class="kw"><b>${esc(u.d)}</b><span>${esc(u.m[t])}</span><br><a href="${u.u}" target="_blank" rel="noopener" style="font-size:13px">${esc(u.t)}</a></div>`).join(''):'<p class="note" style="margin:4px 0">No changes for this team in the last three official updates (Aug to Dec 2026).</p>'}<p class="note" style="margin:8px 0 0">The full team rules PDF, with every FAQ and errata, is on the <a href="https://www.warhammer-community.com/en-gb/downloads/kill-team/" target="_blank" rel="noopener">official Kill Team downloads page</a>.</p>`;
+  tiOwnBtn();$('teamDlg').classList.add('open')}
+function tiOwnBtn(){const o=OWN.includes(tiTeam);$('tiOwn').textContent=o?'Remove from collection':'Add to collection'}
+$('tiOwn').onclick=()=>{const t=tiTeam;OWN=OWN.includes(t)?OWN.filter(x=>x!==t):[...OWN,t].sort();if(!OWN.includes(t))FAV=FAV.filter(x=>x!==t);saveFav();fillMine();renderColl();tiOwnBtn()};
+$('tiClose').onclick=()=>$('teamDlg').classList.remove('open');
+$('teamDlg').addEventListener('click',e=>{if(e.target.id==='teamDlg')$('teamDlg').classList.remove('open')});
+$('coll').addEventListener('click',e=>{const b=e.target.closest('[data-info]');if(b)showTeam(b.dataset.info)});
+fillMine();fillSel('oppTeam',TEAMS,'Choose team…');fillSel('zone',ZONES,'Choose killzone…');
+const LISTS={myTeam:TEAMS,oppTeam:TEAMS,zone:ZONES};
+
+function board(){
+  const side=(i,a,v,sub,lab)=>`<div class="ctl ${i?'cb':'ca'}"><button data-a="${a}" data-i="${i}" data-d="-1" aria-label="${lab} minus one for ${esc(S.p[i].name)}">−</button><div><b>${v}</b><small>${sub}</small></div><button class="p" data-a="${a}" data-i="${i}" data-d="1" aria-label="${lab} plus one for ${esc(S.p[i].name)}">+</button></div>`;
+  const rows=[['Crit',critLabel(),i=>side(i,'vpcrit',ops(i).crit,'of 6','Crit Op')],['Tac','',i=>side(i,'vptac',ops(i).tac,`<a href="#match" data-tacpick="${i}">${esc(tacLabel(S.p[i])||'choose')}</a>`,'Tac Op')],
+    ['Kills','',i=>side(i,'kill',S.p[i].kills,ops(i).kill+' VP','Kill')],['CP','',i=>side(i,'cp',S.p[i].cp,'','CP')]];
+  const head=i=>{const p=S.p[i],o=S.over&&p.primary?`<small>+${Math.ceil(ops(i)[p.primary]/2)} primary</small>`:'';return `<div class="pn ${i?'cb':'ca'}"><span class="nm">${esc(p.name)}</span><span class="vp">${total(i)}</span>${S.init===i?'<span class="in">Initiative</span>':`<button class="gi" data-a="init" data-i="${i}">Give initiative</button>`}${o}</div>`};
+  return `<div class="sbh">${head(0)}<div class="tpc">TP<b>${S.tp}</b>of 4</div>${head(1)}</div>`+rows.map(([l,sub,f])=>`<div class="r">${f(0)}<div class="lb">${l}${sub?`<small>${esc(sub)}</small>`:''}</div>${f(1)}</div>`).join('');
+}
+function detail(i){
+  const p=S.p[i],o=ops(i),cls=i?'b':'a',g=grade(p),t=S.tp-1;
+  const cells=k=>p[k].map((v,j)=>`<div class="cell${j===t?' now':''}"><small>TP${j+1}</small><b>${v}</b></div>`).join('');
+  const tacOpts='<option value="">Choose Tac Op…</option>'+Object.entries(TAC).map(([a,l])=>`<optgroup label="${a}">${l.map(n=>`<option${n===p.tacName?' selected':''}>${n}</option>`).join('')}</optgroup>`).join('');
+  const prim=['crit','tac','kill'].map(k=>`<button data-a="prim" data-i="${i}" data-k="${k}" class="${p.primary===k?'on':''}">${PN[k]}</button>`).join('');
+  const showP=S.over||p.showPrimary;
+  return `<section class="pl ${cls}">
+  <h3 class="oswald" style="font-size:22px">${esc(p.name)}</h3>
+  <div class="op"><h3>Crit Op <em>${esc(critLabel())}</em><span>${o.crit}/6</span></h3>
+    <div class="cells">${cells('crit')}</div>
+  </div>
+  <div class="op"><h3>Tac Op <em>${p.revealed?'Revealed':'Hidden'}</em><span>${o.tac}/6</span></h3>
+    <select data-a="tacName" data-i="${i}" aria-label="Tac Op">${tacOpts}</select>
+    ${p.tacName==='Other'?`<input type="text" data-a="tacOther" data-i="${i}" value="${esc(p.tacOther)}" placeholder="Tac Op name" style="margin-top:6px">`:''}
+    <label class="chk"><input type="checkbox" data-a="rev" data-i="${i}" ${p.revealed?'checked':''}> Revealed to opponent</label>
+    <div class="cells">${cells('tac')}</div>
+  </div>
+  <div class="op"><h3>Primary Op <em>${S.over?'Revealed':'Secret until the end'}</em><span>${S.over&&p.primary?'+'+Math.ceil(o[p.primary]/2):''}</span></h3>
+    ${showP?`<div class="chips">${prim}</div>`:`<p class="note" style="font-size:15px">${p.primary?'Chosen and hidden.':'Not chosen yet.'}</p>`}
+    ${S.over?'':`<label class="chk"><input type="checkbox" data-a="showP" data-i="${i}" ${p.showPrimary?'checked':''}> Show to pick or change</label>`}
+  </div>
+</section>`}
+
+function renderMatch(){
+  $('tp').innerHTML='<b>Turning point</b>'+[1,2,3,4].map(n=>`<button data-a="tp" data-n="${n}" class="${S.tp===n?'on':''}">${n}</button>`).join('');
+  $('crit').value=S.critName;$('critOtherBox').style.display=S.critName==='Other'?'':'none';
+  for(const k of ['critOther','mapNo'])if(document.activeElement!==$(k))$(k).value=S[k];
+  for(const k of ['myTeam','oppTeam','zone']){const v=S[k]||'',known=!v||LISTS[k].includes(v),o=$(k+'O');
+    if(!(o.dataset.open&&!v))$(k).value=known&&!o.dataset.open?v:'__o';
+    o.hidden=$(k).value!=='__o';if(document.activeElement!==o)o.value=known?'':v}
+  $('board').innerHTML=board();$('details').innerHTML=detail(0)+detail(1);
+  const st=!!S.started;$('kwFab').hidden=!(st&&(location.hash||'#match')==='#match');$('setupView').hidden=st;$('playView').hidden=!st;$('matchBar').style.display=st?'':'none';
+  for(const i of [0,1]){if(document.activeElement!==$('nm'+i))$('nm'+i).value=S.p[i].name;$('en'+i).value=S.p[i].enemies}
+  $('ini').value=S.init;favState();
+  $('strip').textContent=[S.myTeam&&S.oppTeam?S.myTeam+' vs '+S.oppTeam:'',S.zone?S.zone+(S.mapNo?' #'+S.mapNo:''):'',critLabel()].filter(Boolean).join(' · ');
+  const a=total(0),b=total(1);
+  $('result').innerHTML=S.over?`<div class="result"><span>${a===b?'Draw, '+a+' to '+b:esc(S.p[a>b?0:1].name)+' wins, '+Math.max(a,b)+' to '+Math.min(a,b)}</span>${S.saved?'<span style="font-size:17px">Saved to history</span><button data-a="newAfter">Start next match</button>':'<button data-a="saveGame">Save to history</button>'}</div>`:'';
+  $('end').textContent=S.over?'Reopen game':'End game';$('nextTp').hidden=S.tp>=4||S.over;$('prevTp').hidden=S.tp<=1;$('prevTp').dataset.n=S.tp-1;$('prevTp').textContent=`Last TP (TP${S.tp-1})`;$('prevTp').parentNode.style.gridTemplateColumns=S.tp<=1||S.tp>=4||S.over?'1fr':'';$('nextTp').dataset.n=S.tp+1;$('nextTp').textContent=`Next turning point (TP${S.tp+1})`;
+  $('log').innerHTML=S.log.map(l=>`<li>${esc(l)}</li>`).join('')||'<li>Nothing yet.</li>';
+}
+
+// ---------- history & stats ----------
+const resOf=m=>m.res||(m.my>m.opp?'W':m.my<m.opp?'L':'D');
+const fmtDate=s=>{const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
+const sorted=()=>[...H].sort((x,y)=>(y.date||'').localeCompare(x.date||''));
+const TCOLS=[['Date',m=>(m.date||'').slice(0,10)],['Result',m=>({W:'Win',L:'Loss',D:'Draw'}[resOf(m)])],['My VP',m=>m.my,1,'g'],['Their VP',m=>m.opp,1,'o'],['My team',m=>m.myTeam,0,'g'],['Opponent',m=>m.oppName,0,'o'],['Their team',m=>m.oppTeam,0,'o'],['Killzone',m=>m.zone],['Map',m=>m.mapNo],['Crit Op',m=>m.crit],
+ ['My Crit',m=>m.myOps?.crit,1,'g'],['My Tac Op',m=>m.myTac,0,'g'],['My Tac',m=>m.myOps?.tac,1,'g'],['My Kill',m=>m.myOps?.kill,1,'g'],['My Primary',m=>PN[m.myPrimary]||'',0,'g'],['My Primary VP',m=>m.myPrimary&&m.myOps?Math.ceil(m.myOps[m.myPrimary]/2):'',1,'g'],
+ ['Their Crit',m=>m.oppOps?.crit,1,'o'],['Their Tac Op',m=>m.oppTac,0,'o'],['Their Tac',m=>m.oppOps?.tac,1,'o'],['Their Kill',m=>m.oppOps?.kill,1,'o'],['Their Primary',m=>PN[m.oppPrimary]||'',0,'o'],['Their Primary VP',m=>m.oppPrimary&&m.oppOps?Math.ceil(m.oppOps[m.oppPrimary]/2):'',1,'o'],
+ ['Initiative TP1',m=>m.firstInit==null?'':m.firstInit===0?'Me':'Opponent'],['My Crit by TP',m=>m.myCritTP||''],['My Tac by TP',m=>m.myTacTP||''],['Their Crit by TP',m=>m.oppCritTP||''],['Their Tac by TP',m=>m.oppTacTP||'']];
+function trkRows(){const q=($('tQ').value||'').trim().toLowerCase();return sorted().filter(m=>!q||TCOLS.some(([,f])=>String(f(m)??'').toLowerCase().includes(q)))}
+function table(sep){const q=v=>{v=String(v??'');return sep===','&&/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v.replace(/[\t\n]/g,' ')};
+  return [TCOLS.map(c=>q(c[0])).join(sep),...trkRows().map(m=>TCOLS.map(([,f])=>q(f(m))).join(sep))].join('\n')}
+$('expCsv').onclick=async()=>{const msg=t=>$('expMsg').textContent=t;if(!H.length){msg('No games to export yet.');return}
+  try{const u=URL.createObjectURL(new Blob(['\ufeff'+table(',')],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download=`kill-team-games-${new Date().toLocaleDateString('en-CA')}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);msg('Spreadsheet saved.')}
+  catch(e){msg(e&&e.code==='declined'?'Download cancelled.':'Could not save the file. Use Copy for Sheets instead.')}};
+$('cpTsv').onclick=async()=>{try{await navigator.clipboard.writeText(table('\t'));$('expMsg').textContent='Copied. Paste into cell A1 of Google Sheets or Excel.'}catch(e){$('expMsg').textContent='Copy was blocked here. Use Export instead.'}};
+$('tQ').oninput=()=>renderHistory();
+function renderHistory(){
+  const L=trkRows();
+  const n=L.length,w=L.filter(m=>resOf(m)==='W').length,d=L.filter(m=>resOf(m)==='D').length,av=k=>n?(L.reduce((s,m)=>s+(+(k(m))||0),0)/n).toFixed(1):'—';
+  $('tsum').innerHTML=[[n,'Games'],[`${w}-${d}-${n-w-d}`,'W-D-L'],[n?Math.round(w/n*100)+'%':'—','Win rate'],[av(m=>m.my),'Avg VP'],[av(m=>m.myOps?.crit),'Avg Crit'],[av(m=>m.myOps?.tac),'Avg Tac'],[av(m=>m.myOps?.kill),'Avg Kill']].map(([v,l])=>`<div><b>${esc(v)}</b><small>${l}</small></div>`).join('');
+  $('histHead').innerHTML='<tr>'+TCOLS.map(([h,,num,c])=>`<th class="${c||''}${num?' n':''}">${h}</th>`).join('')+'<th></th></tr>';
+  $('histBody').innerHTML=n?L.map(m=>{const r=resOf(m);return '<tr>'+TCOLS.map(([h,f,num],i)=>`<td class="${num?'n':''}${i===1?' '+r:''}">${h==='Opponent'&&m.oppName?`<button class="oplink" data-opp="${esc(m.oppName)}">${esc(m.oppName)}</button>`:esc(f(m)??'')}</td>`).join('')+`<td><button data-a="del" data-id="${esc(m.id)}">Delete</button></td></tr>`}).join(''):`<tr><td colspan="${TCOLS.length+1}" class="empty">${H.length?'No games match.':'No games saved yet. Finish a match, press End game, then Save to history.'}</td></tr>`;
+}
+function renderHistoryOld(){
+  const L=sorted();
+  $('histBody').innerHTML=L.length?L.map(m=>{const r=resOf(m);return `<tr><td>${esc(fmtDate(m.date))}</td><td class="${r}">${{W:'Win',L:'Loss',D:'Draw'}[r]}</td><td>${esc(m.my)}–${esc(m.opp)}</td><td>${esc(m.myTeam||'—')}</td><td>${esc(m.oppName||'—')}</td><td>${esc(m.oppTeam||'—')}</td><td>${esc(m.zone||'—')}${m.mapNo?' #'+esc(m.mapNo):''}</td><td>${esc(m.crit||'—')}</td><td>${esc(m.myTac||'—')}</td><td>${esc(PN[m.myPrimary]||'—')}</td><td><button data-a="del" data-id="${esc(m.id)}">Delete</button></td></tr>`}).join(''):'<tr><td colspan="11" class="empty">No games saved yet. Finish a match, press End game, then Save to history.</td></tr>';
+}
+function tally(L,key){
+  const g={};for(const m of L){const k=key(m);if(!k)continue;(g[k]??={w:0,d:0,l:0,n:0,vf:0,va:0});const r=resOf(m);g[k][r==='W'?'w':r==='D'?'d':'l']++;g[k].n++;g[k].vf+=+m.my||0;g[k].va+=+m.opp||0}
+  return Object.entries(g).sort((a,b)=>b[1].n-a[1].n||a[0].localeCompare(b[0]));
+}
+const SORT={};
+const COLS=[['Team',([k])=>k],['GP',([,v])=>v.n],['W-D-L',([,v])=>v.w*1e4+v.d*100-v.l],['Win',([,v])=>v.w/v.n],['VP',([,v])=>v.vf/v.n],['Opp',([,v])=>v.va/v.n],['+/-',([,v])=>(v.vf-v.va)/v.n]];
+function sortTable(t,rows){
+  const st=SORT[t]||{c:1,d:-1},f=COLS[st.c][1];
+  const opp=t==='Against opponent';
+  const r=[...rows].sort((a,b)=>{const x=f(a),y=f(b);return (typeof x==='string'?x.localeCompare(y):x-y)*st.d||b[1].n-a[1].n});
+  if(!r.length)return '<p class="empty">No games yet.</p>';
+  const head=COLS.map(([n],i)=>`<th${i?' class="num"':''}><button class="th" data-a="sort" data-t="${esc(t)}" data-c="${i}" aria-sort="${st.c===i?(st.d>0?'ascending':'descending'):'none'}">${i===0&&opp?'Opponent':n}${st.c===i?(st.d>0?' ▲':' ▼'):''}</button></th>`).join('');
+  return `<div class="scroll"><table class="st"><thead><tr>${head}</tr></thead><tbody>${r.map(([k,v])=>{const p=v.w/v.n*100,mg=(v.vf-v.va)/v.n;return `<tr><td>${opp?`<button class="oplink" data-opp="${esc(k)}">${esc(k)}</button>`:esc(k)}</td><td class="num">${v.n}</td><td class="num">${v.w}-${v.d}-${v.l}</td><td class="num"><span class="wp ${p>=50?'hi':'lo'}">${Math.round(p)}%</span></td><td class="num">${(v.vf/v.n).toFixed(1)}</td><td class="num">${(v.va/v.n).toFixed(1)}</td><td class="num ${mg>=0?'pos':'neg'}">${mg>0?'+':''}${mg.toFixed(1)}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+const bars=(rows)=>rows.length?rows.map(([k,v])=>`<div class="br"><span class="l" title="${esc(k)}">${esc(k)}</span><span class="t"><i style="width:${v.w/v.n*100}%"></i><u style="width:${v.d/v.n*100}%"></u></span><span class="n"><b>${Math.round(v.w/v.n*100)}%</b> ${v.w}-${v.d}-${v.l}</span></div>`).join(''):'<p class="empty">No games yet.</p>';
+function opts(id,vals,label){const el=$(id),cur=el.value;el.innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('')}
+function seasonOf(dt){dt=String(dt||'').slice(0,10);return dt>='2026-11-28'?'2027 season':dt>='2025-11-02'?'2026 season':'2025 season'}
+const seasonOfM=m=>m.season||seasonOf(m.date);
+const CLOSED=new Set((()=>{try{return JSON.parse(localStorage.getItem('kt-closed')||'[]')}catch(e){return []}})());
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('cc'))return;const k=d.dataset.k;d.open?CLOSED.delete(k):CLOSED.add(k);try{localStorage.setItem('kt-closed',JSON.stringify([...CLOSED]))}catch(x){}},true);
+function statGames(){const src=ST.games?$('fSrc').value:'log';return src==='log'?H:src==='st'?ST.games:[...H,...ST.games]}
+function renderStats(){
+  renderLink();const G=statGames();
+  const uniq=f=>[...new Set(G.map(f).filter(Boolean))].sort();
+  {const el=$('fSeason'),cur=el.value,ks=uniq(seasonOfM).reverse();el.innerHTML='<option value="">All seasons</option>'+ks.map((v,i)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(v)}${i===0?' (latest)':''}</option>`).join('')}
+  const fs=$('fSeason').value;
+  opts('fTeam',uniq(m=>m.myTeam),'All my teams');opts('fOpp',uniq(m=>m.oppTeam),'All opponent teams');
+  const ft=$('fTeam').value,fo=$('fOpp').value;
+  const L=G.filter(m=>(!fs||seasonOfM(m)===fs)&&(!ft||m.myTeam===ft)&&(!fo||m.oppTeam===fo));
+  const w=L.filter(m=>resOf(m)==='W').length,d=L.filter(m=>resOf(m)==='D').length,n=L.length;
+  const avg=k=>n?(L.reduce((s,m)=>s+(+m[k]||0),0)/n).toFixed(1):'—';
+  const streak=(()=>{const s=[...L].sort((x,y)=>(y.date||'').localeCompare(x.date||''));if(!s.length)return '—';const r=resOf(s[0]);let c=0;for(const m of s){if(resOf(m)!==r)break;c++}return c+({W:' W',L:' L',D:' D'}[r])})();
+  $('heroStats').innerHTML=[[n?Math.round(w/n*100)+'%':'—','Win rate','pct'],[n,'Games played'],[`${w}-${d}-${n-w-d}`,'Wins, draws, losses'],[avg('my')+' / '+avg('opp'),'Average VP, me / them'],[streak,'Current streak']].map(([v,l,c])=>`<div><b class="${c||''}">${esc(v)}</b><small>${l}</small></div>`).join('');
+  const cards=[['My team',m=>m.myTeam],['vs Faction',m=>m.oppTeam],['Against opponent',m=>m.oppName],['Killzone and map',m=>m.zone?(m.zone+(m.mapNo?' #'+m.mapNo:'')):''],['Crit Op',m=>m.crit],['My Tac Op',m=>m.myTac],['My Primary Op',m=>PN[m.myPrimary]],['With initiative in TP1',m=>m.firstInit==null?'':m.firstInit===0?'I had it':'They had it']];
+  cards.splice(3,0,['Season',seasonOfM]);
+  $('statCards').innerHTML=cards.map(([t,f])=>[t,tally(L,f)]).filter(([t,r],i)=>r.length||i<3).map(([t,r])=>`<details class="card cc" data-k="${esc(t)}"${CLOSED.has(t)?'':' open'}><summary><h3>${t}</h3></summary>${sortTable(t,r)}</details>`).join('');
+  const E=ST.events&&$('fSrc').value!=='log'?ST.events.filter(e=>(!fs||seasonOf(e.date)===fs)&&(!ft||e.team===ft)):[];
+  $('evCard').hidden=!E.length;$('evCard').open=!CLOSED.has('My tournaments');
+  $('evBody').innerHTML=E.map(e=>`<tr><td>${esc(fmtDate(e.date))}</td><td>${esc(e.name)}</td><td>${esc(e.team)}</td><td>${e.place?esc(e.place)+' of '+esc(e.n):'—'}</td><td>${esc(e.rec)}</td></tr>`).join('');
+}
+async function addGame(){
+  const a=total(0),b=total(1),o=ops(0);
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const rec={id,date:new Date().toISOString(),my:a,opp:b,myName:S.p[0].name,oppName:S.p[1].name,myTeam:S.myTeam.trim(),oppTeam:S.oppTeam.trim(),zone:S.zone.trim(),mapNo:String(S.mapNo||'').trim(),crit:critLabel(),myTac:tacLabel(S.p[0]),oppTac:tacLabel(S.p[1]),myPrimary:S.p[0].primary,oppPrimary:S.p[1].primary,myOps:o,oppOps:ops(1),myCritTP:S.p[0].crit.join('/'),myTacTP:S.p[0].tac.join('/'),oppCritTP:S.p[1].crit.join('/'),oppTacTP:S.p[1].tac.join('/'),firstInit:S.firstInit??null};
+  H.push(rec);saveLocalH();
+  if(db&&uid){try{await db.doc(`data/users/${uid}/lists/matches/${id}`).set(rec)}catch(e){setSync('Could not save online, kept in this browser.')}}
+  act('Saved to history',()=>S.saved=true);renderAll();
+}
+async function delGame(id){
+  H=H.filter(m=>m.id!==id);saveLocalH();renderAll();
+  if(db&&uid){try{await db.doc(`data/users/${uid}/lists/matches/${id}`).delete()}catch(e){}}
+}
+function setSync(t){$('sync1').textContent=t}
+
+function render(){renderMatch();renderHistory();renderStats()}
+const renderAll=render;
+
+// ---------- routing ----------
+function route(){const v=['match','history','stats','meta','collection'].includes(location.hash.slice(1))?location.hash.slice(1):'match';
+  for(const k of ['match','history','stats','meta','collection']){$('v-'+k).classList.toggle('on',k===v);$('nav-'+k).classList.toggle('on',k===v)}
+  $('matchBar').style.display=v==='match'?'':'none'}
+addEventListener('hashchange',()=>{route();render()});
+
+// ---------- events ----------
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const i=+b.dataset.i,d=+b.dataset.d,p=S.p[i];
+  switch(b.dataset.a){
+    case 'tp':{const n=+b.dataset.n;if(n===S.tp)return;
+      if(b.id==='nextTp'&&n===S.tp+1){$('dlgText').textContent=`Turning point ${n}: who won initiative? They gain 1CP, the other player gains 2CP.`;$('dlgYes').textContent=S.p[0].name;$('dlgNo').textContent=S.p[1].name;$('dlg').classList.add('open');
+        const go=i=>{$('dlg').classList.remove('open');act(`Turning point ${n}, ${S.p[i].name} has initiative (+1CP), ${S.p[1-i].name} +2CP`,()=>{S.init=i;S.p[i].cp+=1;S.p[1-i].cp+=2;S.tp=n})};
+        $('dlgYes').onclick=()=>go(0);$('dlgNo').onclick=()=>go(1);return}
+      act(`Turning point ${n}`,()=>S.tp=n);break}
+    case 'init':act(`${p.name} has initiative`,()=>{S.init=i;if(S.tp===1)S.firstInit=i});break;
+    case 'cp':if(p.cp+d<0)return;act(`${p.name} ${d>0?'gains':'spends'} 1 CP`,()=>p.cp+=d);break;
+    case 'vptac':if(d>0&&!p.tacName&&sum(p.tac)<6){tacPick(i,true);return}
+    case 'vpcrit':case 'vp':{const k=b.dataset.k||b.dataset.a.slice(2),t=S.tp-1;if(d<0&&p[k][t]<=0)return;if(d>0&&sum(p[k])>=6)return;act(`${p.name} ${d>0?'+1':'−1'} VP ${PN[k]}`,()=>p[k][t]+=d);break}
+    case 'kill':if(p.kills+d<0)return;act(`${p.name} ${d>0?'incapacitates an enemy':'removes a kill'}`,()=>p.kills+=d);break;
+    case 'prim':act(null,()=>p.primary=b.dataset.k);break;
+    case 'saveGame':addGame();break;
+    case 'newAfter':newMatch(true);break;
+    case 'sort':{const t=b.dataset.t,c=+b.dataset.c,o=SORT[t]||{c:1,d:-1};SORT[t]={c,d:o.c===c?-o.d:(c===0?1:-1)};renderStats();break}
+    case 'del':ask('Delete this game from your history?',()=>delGame(b.dataset.id));break;
+  }
+});
+document.addEventListener('change',e=>{
+  const el=e.target,a=el.dataset.a,i=+el.dataset.i,p=S.p[i];
+  if(!a)return;
+  if(a==='name')act(null,()=>p.name=el.value.trim()||(i?'Opponent':'Me'));
+  if(a==='tacName')act(null,()=>p.tacName=el.value);
+  if(a==='tacOther')act(null,()=>p.tacOther=el.value);
+  if(a==='rev')act(el.checked?`${p.name} reveals Tac Op: ${tacLabel(p)||'unnamed'}`:null,()=>p.revealed=el.checked);
+  if(a==='enemies')act(null,()=>p.enemies=+el.value);
+  if(a==='showP')act(null,()=>p.showPrimary=el.checked);
+});
+for(const k of ['critOther','mapNo'])$(k).addEventListener('change',()=>act(null,()=>S[k]=$(k).value));
+for(const k of ['myTeam','oppTeam','zone']){
+  $(k).addEventListener('change',()=>{const v=$(k).value,o=$(k+'O');if(v==='__o'){o.dataset.open=1;o.hidden=false;o.focus();return}delete o.dataset.open;act(null,()=>S[k]=v)});
+  $(k+'O').addEventListener('change',()=>act(null,()=>S[k]=$(k+'O').value.trim()));
+}
+for(const i of [0,1])$('en'+i).innerHTML=Object.keys(KG).map(n=>`<option>${n}</option>`).join('');
+function tacPick(i,add){
+  const p=S.p[i];$('tacTitle').textContent=`${p.name}'s Tac Op`;
+  const team=i===0?S.myTeam:S.oppTeam,ar=(typeof tinfo==='function'&&team&&tinfo(team)?.a)||[];
+  const grp=([a,l])=>`<h4>${a}${ar.includes(a)?' · '+esc(team):''}</h4><div class="tacg">${l.map(n=>`<button data-tac="${esc(n)}" class="${p.tacName===n?'on':''}">${esc(n)}</button>`).join('')}</div>`;
+  const cur=Object.entries(TAC).filter(([a])=>!['Other','Approved Ops 2025'].includes(a)).sort((x,y)=>ar.includes(y[0])-ar.includes(x[0]));
+  $('tacList').innerHTML=(ar.length?`<p class="note" style="margin:0">${esc(team)} can use ${esc(ar.join(' and '))}.</p>`:'')+cur.map(grp).join('')+`<details><summary style="cursor:pointer;margin-top:12px;font-size:14px">Older Approved Ops 2025 cards</summary>${grp(['Approved Ops 2025',TAC['Approved Ops 2025']])}</details>`;
+  $('tacDlg').classList.add('open');
+  $('tacList').onclick=e=>{const b=e.target.closest('[data-tac]');if(!b)return;$('tacDlg').classList.remove('open');
+    act(`${p.name} reveals Tac Op: ${b.dataset.tac}${add?', +1 VP':''}`,()=>{p.tacName=b.dataset.tac;p.revealed=true;if(add)p.tac[S.tp-1]++})};
+}
+$('tacCancel').onclick=()=>$('tacDlg').classList.remove('open');
+document.addEventListener('click',e=>{const a=e.target.closest('[data-tacpick]');if(a){e.preventDefault();tacPick(+a.dataset.tacpick,false)}});
+
+const KW=[["Operative stats", "APL", "Action point limit: how many action points the operative can spend in one activation."], ["Operative stats", "Move", "How far the operative can move with one Reposition action."], ["Operative stats", "Save", "The roll needed on each defence die to block an attack."], ["Operative stats", "Wounds", "How much damage the operative can take before it is incapacitated."], ["Operative stats", "Injured", "Fewer than half its starting wounds left. It subtracts 2\" from its Move and its weapons' Hit stat is worsened by 1."], ["Operative stats", "Incapacitated", "Wounds at 0 or less. The operative is removed, and it counts toward the enemy's kill grade."], ["Orders", "Engage", "The operative can perform actions as normal and can counteract."], ["Orders", "Conceal", "Not a valid target while in cover. It cannot Shoot (unless the weapon is Silent), Charge or counteract."], ["Orders", "Activation", "One ready operative takes its turn: choose its order, then perform actions up to its APL."], ["Orders", "Counteract", "When all your operatives are expended but your opponent still has ready ones, one expended operative on Engage can do a free 1AP action (not Guard). It can't move more than 2\", and each operative can do this once per turning point."], ["Actions", "Reposition", "1AP. Move up to the operative's Move stat."], ["Actions", "Dash", "1AP. Move up to 3\". Cannot climb."], ["Actions", "Fall Back", "2AP. Move like a Reposition, but you can pass through enemy control range. Needs an enemy within control range, and can't be combined with Reposition or Charge in one activation."], ["Actions", "Charge", "1AP. Move like a Reposition plus 2\", finishing within control range of an enemy. Not allowed on Conceal or if already within an enemy's control range."], ["Actions", "Fight", "1AP. Fight an enemy within control range. Both players roll and take turns to strike or block."], ["Actions", "Shoot", "1AP. Shoot a valid target with a ranged weapon."], ["Actions", "Pick Up Marker", "1AP. Pick up a marker you control. Not allowed within enemy control range or while already carrying one."], ["Actions", "Place Marker", "1AP. Put a carried marker down within control range. Not in the same activation as Pick Up Marker, unless incapacitated (then it costs 0AP)."], ["Terrain and targeting", "Control range", "Visible to and within 1\" of the operative."], ["Terrain and targeting", "Visible", "The operative can see it."], ["Terrain and targeting", "Cover", "Intervening terrain within the target's control range. The defender keeps one defence die as a normal success without rolling. Operatives within 2\" of the shooter can't be in cover."], ["Terrain and targeting", "Obscured", "Intervening Heavy terrain that isn't within 1\" of either operative. The attacker discards one success, and its critical successes count as normal."], ["Terrain and targeting", "Light terrain", "Terrain that can give cover but never obscures."], ["Terrain and targeting", "Heavy terrain", "Terrain that can give cover and can also obscure."], ["Dice", "Critical success", "An attack roll of 6 (or lower with Lethal). It deals the weapon's critical damage."], ["Dice", "Normal success", "A roll that equals or beats the Hit stat but isn't critical."], ["Dice", "Retain", "Keep a die as a success."], ["Game flow", "Turning point", "One round of the game. A match has four."], ["Game flow", "Strategy phase", "Start of each turning point: roll off for initiative, gain CP and use strategy ploys."], ["Game flow", "Firefight phase", "Players alternate activating ready operatives, starting with the player who has initiative."], ["Game flow", "Initiative", "Each Strategy phase both players roll a D6. The highest roller decides who has initiative, and that player activates first."], ["Game flow", "Command points (CP)", "Spent on ploys. Each player starts with 2CP and gains 1CP in the first Strategy phase. After that, the player with initiative gains 1CP and the other player gains 2CP."], ["Game flow", "Ploy", "A special rule that costs CP (usually 1). Strategy ploys are used in the Strategy phase, firefight ploys in the Firefight phase."], ["Scoring", "Crit Op", "The mission both players share. Up to 6 VP."], ["Scoring", "Tac Op", "Your secret mission, picked from one of your team's archetypes. Each card says when it must be revealed. Up to 6 VP."], ["Scoring", "Kill Op", "Score 1VP each time your kill grade goes up (up to grade 5), plus 1VP at the end if your grade beats your opponent's. Up to 6 VP."], ["Scoring", "Kill grade", "Rises as you incapacitate enemies. The kills needed depend on how many operatives the enemy started with."], ["Scoring", "Primary Op", "Picked secretly before the game and revealed at the end. Score extra VP equal to half that op's VP, rounded up."], ["Scoring", "Archetype", "Each team's Tac Op families: Recon, Security, Seek & Destroy and Infiltration."], ["Scoring", "Objective marker", "Your side controls it if the total APL of your operatives contesting it is higher than the enemy's."], ["Weapon rules", "Accurate x", "Keep up to x attack dice as normal successes without rolling them."], ["Weapon rules", "Balanced", "Re-roll one attack die."], ["Weapon rules", "Blast x", "After shooting the primary target, shoot each other operative visible to it and within x\" of it, even on Conceal. They share its cover and obscured status."], ["Weapon rules", "Brutal", "The defender can only block with critical successes."], ["Weapon rules", "Ceaseless", "Re-roll all attack dice showing one result you choose (e.g. every 2)."], ["Weapon rules", "Devastating x", "Each retained critical success immediately deals x damage. With a distance (e.g. 1\" Devastating), it also hits other visible operatives that close."], ["Weapon rules", "Heavy", "Can't use the weapon in an activation the operative moved, or move after using it. Heavy (x only) allows only that move action. Doesn't stop Guard."], ["Weapon rules", "Hot", "After using it, roll a D6. If the result is under the Hit stat, the operative takes damage equal to double the result."], ["Weapon rules", "Lethal x+", "Successes of x or higher are critical."], ["Weapon rules", "Limited x", "The operative loses the weapon after x uses in the battle."], ["Weapon rules", "Piercing Crits x", "Like Piercing, but only if you retain a critical success."], ["Weapon rules", "Piercing x", "The defender collects x fewer defence dice."], ["Weapon rules", "Punishing", "If you retain a critical success, you can keep one fail as a normal success."], ["Weapon rules", "Range x", "Only operatives within x\" can be targeted."], ["Weapon rules", "Relentless", "Re-roll any or all attack dice."], ["Weapon rules", "Rending", "If you retain a critical success, change one normal success to a critical."], ["Weapon rules", "Saturate", "The defender can't retain cover saves."], ["Weapon rules", "Seek", "Operatives on Conceal can't use terrain for cover when you pick targets. Seek Light applies only to Light terrain."], ["Weapon rules", "Severe", "If you retain no critical successes, change one normal success to a critical. Devastating and Piercing Crits still work; Punishing and Rending don't."], ["Weapon rules", "Shock", "The first time you strike with a critical in each fight, also discard one of the opponent's unresolved normal successes (or a critical if none)."], ["Weapon rules", "Silent", "Can Shoot with this weapon while on a Conceal order."], ["Weapon rules", "Stun", "If you retain a critical success, the target's APL drops by 1 until the end of its next activation."], ["Weapon rules", "Torrent x", "After the primary target, pick any other valid targets within x\" of it that aren't within control range of your operatives, and shoot each one."]]
+;
+function renderKw(){const q=$('kwQ').value.trim().toLowerCase();let h='',g='';
+  for(const [grp,n,d] of KW){if(q&&!(n+' '+d).toLowerCase().includes(q))continue;if(grp!==g){h+=`<h3 class="oswald">${grp}</h3>`;g=grp}h+=`<div class="kw"><b>${esc(n)}</b><span>${esc(d)}</span></div>`}
+  $('kwList').innerHTML=h||'<p class="empty">No keyword matches.</p>'}
+$('kwFab').onclick=()=>{$('kwPanel').hidden=false;$('kwQ').value='';renderKw();$('kwPanel').scrollTop=0};
+$('kwClose').onclick=()=>$('kwPanel').hidden=true;$('kwQ').oninput=renderKw;
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.matches&&t.matches('input[type=text],input[type=number]')&&!t.closest('.kwp')){e.preventDefault();t.blur()}});
+for(const el of document.querySelectorAll('input[type=text]'))el.setAttribute('enterkeyhint','done');
+$('ini').onchange=()=>act(null,()=>{S.init=+$('ini').value;S.firstInit=S.init});
+$('clearSetup').onclick=()=>ask('Clear everything on this screen and start fresh?',()=>{for(const k of ['myTeamO','oppTeamO','zoneO'])delete $(k).dataset.open;act(null,()=>{S=fresh()})});
+$('start').onclick=()=>act('Match started',()=>{S.started=true;if(S.firstInit==null)S.firstInit=S.init});
+$('editSetup').onclick=()=>act(null,()=>S.started=false);
+$('crit').onchange=()=>act(`Crit Op set to ${$('crit').value}`,()=>S.critName=$('crit').value);
+$('fSeason').onchange=$('fTeam').onchange=$('fOpp').onchange=renderStats;
+$('undo').onclick=()=>{if(!hist.length)return;S=JSON.parse(hist.pop());save();render()};
+$('end').onclick=()=>{if(S.over){act('Game reopened',()=>S.over=false);return}
+  const miss=S.p.filter(p=>!p.primary).map(p=>p.name);
+  ask(miss.length?`${miss.join(' and ')} ha${miss.length>1?'ve':'s'} no Primary Op chosen. End the game anyway?`:'End the game and reveal Primary Ops?',()=>act('Game over, Primary Ops revealed',()=>S.over=true))};
+function newMatch(keep){act(null,()=>{const me=S.p[0].name,t=S.myTeam,e=S.p[1].enemies;S=fresh();S.p[0].name=me;if(keep){S.myTeam=t;S.p[1].enemies=e}});location.hash='match'}
+$('reset').onclick=()=>ask(S.over&&!S.saved?'This game is not saved to history. Start a new match anyway?':'Start a new match? Your name and team are kept, everything else is cleared.',()=>newMatch(true));
+
+function lists(){
+  const add=(f,base)=>[...new Set([...base,...H.map(f).filter(Boolean)])].sort();
+  $('teams').innerHTML=add(m=>m.myTeam,add(m=>m.oppTeam,TEAMS)).map(t=>`<option value="${esc(t)}">`).join('');
+  $('zones').innerHTML=add(m=>m.zone,ZONES).map(t=>`<option value="${esc(t)}">`).join('');
+}
+const _r=render;render=function(){_r();lists()};
+
+// ---------- online sync (history follows you across devices) ----------
+setSync('Saved on this device. Use Export to back up your games.');
+(async()=>{
+  try{
+    if(!window.claude||!claude.use)return;
+    const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!d||!u)return;
+    const id=await u.id();if(!id)return;
+    db=d;uid=id;setSync('Syncing…');
+    const col=db.collection(`data/users/${uid}/lists/matches`);
+    let first=true;
+    const timer=setTimeout(()=>setSync('Could not reach online storage, using this browser.'),10000);
+    col.onSnapshot(async snap=>{
+      clearTimeout(timer);
+      if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
+      const online=snap.docs.map(s=>s.data());
+      if(first&&!(snap.metadata&&snap.metadata.fromCache)){
+        first=false;
+        const ids=new Set(online.map(m=>m.id));
+        for(const m of H)if(!ids.has(m.id)){try{await db.doc(`data/users/${uid}/lists/matches/${m.id}`).set(m);online.push(m)}catch(e){}}
+      }
+      if(first===false&&!window._favLoaded){window._favLoaded=1;try{const f=await db.doc(`data/users/${uid}/favs`).get();if(f.exists){const t=f.data().teams||[],o=f.data().owned||[];if(t.length||o.length||!(FAV.length||OWN.length)){FAV=[...t];OWN=[...o];try{localStorage.setItem('kt-favs',JSON.stringify(FAV));localStorage.setItem('kt-own',JSON.stringify(OWN))}catch(e){}fillMine();renderColl()}else saveFav()}else if(FAV.length||OWN.length)saveFav()}catch(e){}}
+      H=online;saveLocalH();setSync('Saved to your Claude account, so it follows you to any device.');render();
+    },()=>{clearTimeout(timer);setSync('Could not reach online storage, using this browser.')});
+  }catch(e){}
+})();
+
+// ---------- skillteam player link ----------
+const ST={idx:null,id:null,games:null,events:null,q:''};
+const STKEY='kt-st-id';
+try{ST.id=localStorage.getItem(STKEY)}catch(e){}
+let idxP=null;
+const loadIdx=()=>idxP||(idxP=fetch('st/players.json').then(r=>r.json()).then(j=>{ST.idx=j;return j}));
+async function loadPlayer(){
+  if(!ST.id){ST.games=ST.events=null;renderStats();return}
+  const j=await loadIdx();const pi=j.p.findIndex(p=>p[0]===ST.id);if(pi<0){ST.games=[];renderStats();return}
+  const data=await fetch(`st/p/${j.shardOf[pi]}.json`).then(r=>r.json());
+  const me=data[ST.id]||{g:[],e:[]},F=j.f,PM={1:'crit',2:'kill',3:'tac'},RR=['W','D','L'];
+  const season=seasonOf;
+  ST.games=me.g.map((g,i)=>({id:'st'+i,src:'st',date:g[0],event:(j.e[g[1]]||[''])[0],myTeam:F[g[2]]||'',oppTeam:F[g[3]]||'',res:RR[g[4]],my:g[5],opp:g[6],oppName:g[11]>=0?j.p[g[11]][1]:'',oppId:g[11]>=0?j.p[g[11]][0]:'',myPrimary:PM[g[10]]||'',season:season(g[0])}));
+  const rec={};for(const g of me.g){const k=g[1];(rec[k]??=[0,0,0])[g[4]]++}
+  ST.events=me.e.map(e=>{const E=j.e[e[0]]||['', ''];const r=rec[e[0]]||[0,0,0];return{name:E[0],date:E[1],place:e[1],n:e[2],team:F[e[3]]||'',rec:`${r[0]}-${r[1]}-${r[2]}`}}).sort((a,b)=>b.date.localeCompare(a.date));
+  renderStats();
+}
+const SHARD={};const getShard=i=>SHARD[i]||(SHARD[i]=fetch(`st/p/${i}.json`).then(r=>r.json()));
+const normN=n=>String(n||'').trim().toLowerCase().replace(/\s+/g,' ');
+async function openOpp(name){
+  const key=normN(name);$('odName').textContent=name;$('oppDlg').classList.add('open');
+  const mine=[...H,...(ST.games||[])].filter(m=>normN(m.oppName)===key);
+  const rec=a=>{const w=a.filter(m=>resOf(m)==='W').length,d=a.filter(m=>resOf(m)==='D').length;return{w,d,l:a.length-w-d,n:a.length}};
+  const tile=(v,l,c)=>`<div><b class="${c||''}">${esc(v)}</b><small>${l}</small></div>`;
+  const pc=(w,n)=>n?Math.round(w/n*100)+'%':'—',avg=(a,k)=>a.length?(a.reduce((s,m)=>s+(+m[k]||0),0)/a.length).toFixed(1):'—';
+  const top=(a,f)=>{const c={};for(const x of a){const k=f(x);if(k)c[k]=(c[k]||0)+1}return Object.entries(c).sort((x,y)=>y[1]-x[1])};
+  let h='';
+  if(mine.length){const R=rec(mine),last=[...mine].sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+    h+=`<h4>Against you</h4><div class="ogrid">${tile(pc(R.w,R.n),'Your win rate vs them','pct')+tile(`${R.w}-${R.d}-${R.l}`,'Your W-D-L')+tile(avg(mine,'my')+' / '+avg(mine,'opp'),'Avg VP, you / them')+tile(fmtDate(last.date),'Last played')}</div>`;
+    const tt=top(mine,m=>m.oppTeam);if(tt.length)h+=`<ul class="olist">${tt.map(([t,n])=>`<li><span>${esc(t)}</span><span>${n} game${n>1?'s':''} vs you</span></li>`).join('')}</ul>`}
+  $('odBody').innerHTML=h+'<p class="note" id="odSt">Looking them up on skillteam…</p>';
+  let id=(mine.find(m=>m.oppId)||{}).oppId;const j=await loadIdx().catch(()=>null);
+  if(!$('oppDlg').classList.contains('open')||$('odName').textContent!==name)return;
+  if(!j){$('odSt').textContent='Tournament data could not load.';return}
+  let pi=id?j.p.findIndex(p=>p[0]===id):-1;
+  if(pi<0){const hits=j.p.map((p,i)=>[p,i]).filter(([p])=>normN(p[1])===key);if(hits.length===1)pi=hits[0][1];else if(hits.length>1){$('odSt').textContent=`${hits.length} skillteam players share this name, so their tournament stats are not shown.`;return}}
+  if(pi<0){$('odSt').textContent=h?'No skillteam tournament record found under this name.':'No games or skillteam record found for this player.';return}
+  id=j.p[pi][0];const me=(await getShard(j.shardOf[pi]))[id];
+  if(!me||$('odName').textContent!==name){return}
+  const F=j.f,G=me.g,n=G.length,w=G.filter(g=>g[4]===0).length,d=G.filter(g=>g[4]===1).length;
+  const ft=top(G,g=>F[g[2]]),tw=t=>{const a=G.filter(g=>F[g[2]]===t);return pc(a.filter(g=>g[4]===0).length,a.length)};
+  const cur=G.filter(g=>seasonOf(g[0])==='2027 season'),cw=cur.filter(g=>g[4]===0).length;
+  const I=me.i||{},itc=se=>I[se]?`${I[se][0]} pts`:'—',itcR=se=>I[se]?`ITC ${se}: rank ${I[se][1]} of ${I[se][2]}`:`ITC ${se}: not ranked`;
+  const best=me.e.filter(e=>e[1]).sort((a,b)=>a[1]-b[1]||b[2]-a[2])[0];
+  const ev=[...me.e].sort((a,b)=>String((j.e[b[0]]||[])[1]).localeCompare(String((j.e[a[0]]||[])[1]))).slice(0,5);
+  $('odSt').outerHTML=`<h4>Tournament record (skillteam.org)</h4><div class="ogrid">${
+    tile(pc(w,n),'Overall win rate','pct')+tile(`${w}-${d}-${n-w-d}`,`W-D-L, ${n} games`)+
+    tile(ft[0]?ft[0][0]:'—',ft[0]?`Favorite team, ${ft[0][1]} games, ${tw(ft[0][0])} wins`:'Favorite team')+tile((n?(G.reduce((s,g)=>s+g[5],0)/n).toFixed(1):'—'),'Avg VP per game')+
+    tile(itc('2027'),itcR('2027'))+tile(itc('2026'),itcR('2026'))+
+    tile(cur.length?pc(cw,cur.length):'—',`This season, ${cur.length} games`)+tile(best?`${best[1]} of ${best[2]}`:'—','Best finish')}</div>`+
+    (ft.length>1?`<h4>Teams played</h4><ul class="olist">${ft.slice(0,5).map(([t,c])=>`<li><span>${esc(t)}</span><span>${c} games · ${tw(t)} wins</span></li>`).join('')}</ul>`:'')+
+    (ev.length?`<h4>Recent events</h4><ul class="olist">${ev.map(e=>{const E=j.e[e[0]]||['',''];return `<li><span>${esc(E[0])}</span><span>${e[1]?e[1]+' of '+e[2]:'—'}</span></li>`}).join('')}</ul>`:'')+
+    `<p class="note" style="margin-top:8px">${me.e.length} events. ITC points are from skillteam.org, up to ${esc(j.updated)}.</p>`;
+}
+$('odClose').onclick=()=>$('oppDlg').classList.remove('open');
+$('oppDlg').addEventListener('click',e=>{if(e.target.id==='oppDlg')$('oppDlg').classList.remove('open')});
+document.addEventListener('click',e=>{const b=e.target.closest('.oplink');if(b)openOpp(b.dataset.opp)});
+function renderLink(){
+  const box=$('linkBox');$('srcBox').hidden=!ST.games;
+  if(ST.id){const p=ST.idx&&ST.idx.p.find(p=>p[0]===ST.id);
+    if(box.dataset.state==='linked'+ST.id+(p?1:0))return;box.dataset.state='linked'+ST.id+(p?1:0);
+    box.innerHTML=`<div class="row" style="justify-content:space-between"><div><h3>Linked to ${esc(p?p[1]:'your skillteam player')}</h3><span class="note" style="margin:0">${p?p[2]+' tournament games on skillteam.org, up to '+esc(ST.idx.updated):'Loading tournament games…'}</span></div><button data-a="unlink">Unlink</button></div>`;return}
+  if(box.dataset.state==='search')return;box.dataset.state='search';
+  box.innerHTML=`<h3>Link your skillteam.org player</h3><label class="f" for="stQ">Type your name as it appears on Best Coast Pairings to add your tournament games to these stats</label><input type="text" id="stQ" placeholder="Your name" autocomplete="off"><div class="hits" id="stHits"></div>`;
+  $('stQ').addEventListener('input',async e=>{const q=e.target.value.trim().toLowerCase();if(q.length<2){$('stHits').innerHTML='';return}
+    $('stHits').innerHTML='<span class="note">Searching…</span>';const j=await loadIdx();
+    const hits=j.p.filter(p=>p[1].toLowerCase().includes(q)).slice(0,8);
+    $('stHits').innerHTML=hits.map(p=>`<button data-a="link" data-id="${esc(p[0])}"><span>${esc(p[1])}</span><small>${p[2]} games</small></button>`).join('')||'<span class="note">No player found with that name.</span>'});
+}
+async function setLink(id){
+  ST.id=id;try{id?localStorage.setItem(STKEY,id):localStorage.removeItem(STKEY)}catch(e){}
+  if(db&&uid){try{await db.doc(`data/users/${uid}/profile`).set({skillteamId:id||''})}catch(e){}}
+  $('fSrc').value='both';loadPlayer();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-a=link],button[data-a=unlink]');if(!b)return;setLink(b.dataset.a==='link'?b.dataset.id:null)});
+$('fSrc').onchange=renderStats;
+if(ST.id)loadIdx().then(loadPlayer);
+(async()=>{try{if(!window.claude||!claude.use)return;const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!d||!u)return;const id=await u.id();if(!id)return;
+  const snap=await d.doc(`data/users/${id}/profile`).get();if(snap.exists){const v=snap.data().skillteamId||null;if(v!==ST.id){ST.id=v;try{v?localStorage.setItem(STKEY,v):localStorage.removeItem(STKEY)}catch(e){}loadIdx().then(loadPlayer)}}}catch(e){}})();
+
+// ---------- tournament meta (snapshot from skillteam.org data) ----------
+let META=null;
+const pct=r=>{const n=r[0]+r[1]+r[2];return n?(r[0]+r[1]/2)/n*100:0};
+const N=r=>r[0]+r[1]+r[2];
+const SN={'all':'All seasons'};
+fetch('meta.json').then(r=>r.json()).then(m=>{META=m;
+  const ks=Object.keys(m.seasons).filter(k=>k!=='all').sort().reverse();
+  $('mSeason').innerHTML=[...ks,'all'].map(k=>`<option value="${esc(k)}">${esc(SN[k]||k+' season')}${k===ks[0]?' (current)':''}</option>`).join('');
+  if(ks[1])$('mSeason').value=ks[1];
+  renderMeta();renderMM();lists();
+}).catch(()=>{$('metaHero').innerHTML='<div><b>—</b><small>Tournament data could not load.</small></div>'});
+function seasonData(){return META&&META.seasons[$('mSeason').value]}
+function teamOpts(){
+  const sd=seasonData();if(!sd)return;
+  const t=Object.keys(sd.f).sort(),cur=$('mTeam').value||S.myTeam,vs=$('mVs').value;
+  $('mTeam').innerHTML=t.map(x=>`<option${x===cur?' selected':''}>${esc(x)}</option>`).join('');
+  if(!t.includes(cur)&&t.length){const best=t.find(x=>x.toLowerCase()===(S.myTeam||'').toLowerCase());if(best)$('mTeam').value=best}
+  $('mVs').innerHTML='<option value="">Every team</option>'+t.map(x=>`<option${x===vs?' selected':''}>${esc(x)}</option>`).join('');
+  syncCombos();
+}
+function syncCombos(){document.querySelectorAll('.combo').forEach(c=>{const sel=$(c.dataset.for),q=c.querySelector('input');if(document.activeElement!==q)q.value=sel.value})}
+function comboOpen(c,all){
+  const sel=$(c.dataset.for),q=c.querySelector('input'),ul=c.querySelector('ul');
+  const term=all?'':q.value.trim().toLowerCase();
+  const items=[...sel.options].filter(o=>!term||o.text.toLowerCase().includes(term)).sort((a,b)=>term?(a.text.toLowerCase().indexOf(term)-b.text.toLowerCase().indexOf(term)):0);
+  const hl=t=>{if(!term)return esc(t);const i=t.toLowerCase().indexOf(term);return esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+term.length))+'</mark>'+esc(t.slice(i+term.length))};
+  ul.innerHTML=items.length?items.map((o,i)=>`<li role="option" data-v="${esc(o.value)}" class="${i===0&&term?'on ':''}${o.value===sel.value?'sel':''}">${hl(o.text)}</li>`).join(''):'<li class="none">No team matches</li>';
+  ul.hidden=false;q.setAttribute('aria-expanded','true');
+  const s=ul.querySelector('.sel');if(s&&!term)s.scrollIntoView({block:'nearest'});
+}
+function comboClose(c){const ul=c.querySelector('ul');ul.hidden=true;c.querySelector('input').setAttribute('aria-expanded','false')}
+function comboPick(c,v){const sel=$(c.dataset.for),q=c.querySelector('input');sel.value=v;q.value=v;comboClose(c);q.blur();renderMeta()}
+document.querySelectorAll('.combo').forEach(c=>{
+  const q=c.querySelector('input'),ul=c.querySelector('ul');
+  q.addEventListener('focus',()=>{q.select();comboOpen(c,true)});
+  q.addEventListener('input',()=>comboOpen(c,false));
+  q.addEventListener('keydown',e=>{
+    const li=[...ul.querySelectorAll('li[data-v]')],i=li.findIndex(x=>x.classList.contains('on'));
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(ul.hidden)comboOpen(c,false);const n=li.length?(i+(e.key==='ArrowDown'?1:-1)+li.length)%li.length:-1;li.forEach((x,k)=>x.classList.toggle('on',k===n));if(li[n])li[n].scrollIntoView({block:'nearest'})}
+    else if(e.key==='Enter'){e.preventDefault();e.stopPropagation();const pick=li[i>=0?i:0];if(pick&&q.value.trim())comboPick(c,pick.dataset.v);else if(!q.value.trim()&&c.dataset.for==='mVs')comboPick(c,'');else{comboClose(c);q.blur()}}
+    else if(e.key==='Escape'){comboClose(c);q.blur()}
+  });
+  q.addEventListener('blur',()=>setTimeout(()=>{if(c.contains(document.activeElement))return;comboClose(c);const sel=$(c.dataset.for);if(!q.value.trim()&&c.dataset.for==='mVs'&&sel.value){sel.value='';renderMeta()}q.value=sel.value},150));
+  ul.addEventListener('pointerdown',e=>{e.preventDefault();const li=e.target.closest('li[data-v]');if(li)comboPick(c,li.dataset.v)});
+  c.querySelector('.cbtn').addEventListener('pointerdown',e=>{e.preventDefault();if(!ul.hidden){comboClose(c);q.blur()}else{q.focus()}});
+});
+function bar(label,r,cls,attr){const p=pct(r);return `<div class="br${cls||''}" ${attr||''}><span class="l" title="${esc(label)}">${esc(label)}</span><span class="t c"><i class="${p<50?'lo':''}" style="width:${p}%"></i></span><span class="n"><b>${Math.round(p)}%</b> ${N(r)}g</span></div>`}
+function renderMeta(){
+  const sd=seasonData();if(!sd)return;teamOpts();
+  const team=$('mTeam').value,vs=$('mVs').value,min=+$('mMin').value,f=sd.f;
+  const ranked=Object.entries(f).filter(([k,v])=>N(v.r)>=min).sort((a,b)=>pct(b[1].r)-pct(a[1].r));
+  $('metaHero').innerHTML=[[sd.games.toLocaleString(),'Tournament games'],[sd.events.toLocaleString(),'Events'],[ranked[0]?ranked[0][0]:'—','Top win rate'+(ranked[0]?', '+Math.round(pct(ranked[0][1].r))+'%':'')],[f[team]?Math.round(pct(f[team].r))+'%':'—',esc(team||'Team')+' win rate','pct']].map(([v,l,c])=>`<div><b class="${c||''}" style="${String(v).length>8?'font-size:28px':''}">${esc(v)}</b><small>${l}</small></div>`).join('');
+  $('tw').innerHTML=ranked.map(([k,v])=>bar(k,v.r,' click'+(k===team?' sel':''),`data-team="${esc(k)}"`)).join('')||'<p class="empty">No teams with that many games.</p>';
+  const row=(sd.m[team]||{});
+  const mx=Object.entries(row).filter(([k,v])=>N(v)>=Math.min(min,10)||k===vs).sort((a,b)=>pct(b[1])-pct(a[1]));
+  $('mxTitle').textContent=`${team} against each team`;
+  $('mx').innerHTML=mx.map(([k,v])=>bar(k,v,' click',`data-vs="${esc(k)}"`)).join('')||'<p class="empty">No games in this season.</p>';
+  // head to head + team profile
+  const t=f[team];let h='';
+  if(t){const p=t.p,pk=['crit','tac','kill'].map(k=>[k,N(p[k])]),pn=pk.reduce((a,b)=>a+b[1],0)||1;
+    const r=vs&&row[vs];
+    h=`<div class="h2h"><h3>${esc(team)}${vs?' vs '+esc(vs):''}</h3>${vs?`<div><b style="color:${r&&pct(r)>=50?'var(--win)':'var(--a)'}">${r?Math.round(pct(r))+'%':'—'}</b><small>Win rate in this matchup${r?', '+r[0]+'-'+r[1]+'-'+r[2]+' over '+N(r)+' games':', no games yet'}</small></div>`:''}
+    <div><b>${Math.round(pct(t.r))}%</b><small>Overall win rate, ${N(t.r)} games</small></div>
+    <div><b>${t.s[0]}</b><small>Average VP</small></div>
+    <div><b>${t.s[1]} / ${t.s[2]} / ${t.s[3]}</b><small>Average Crit / Tac / Kill VP</small></div>
+    <div><b>${pk.map(([k,n])=>Math.round(n/pn*100)).join(' / ')}</b><small>Primary Op picked % (Crit / Tac / Kill)</small></div>
+    <div><b>${['crit','tac','kill'].map(k=>N(p[k])?Math.round(pct(p[k])):'–').join(' / ')}</b><small>Win % by Primary Op (Crit / Tac / Kill)</small></div></div>`}
+  $('h2h').innerHTML=h;
+  $('metaNote').textContent=`Tournament results collected by skillteam.org from Best Coast Pairings, games up to ${META.updated}. Win rate counts a draw as half a win; mirror matches are left out. Red bars are under 50%. Tap a team to see its matchups.`;
+}
+function renderMM(){
+  const el=$('mm');const sd=META&&(META.seasons[Object.keys(META.seasons).filter(k=>k!=='all').sort().reverse()[1]]);
+  const fx=n=>sd&&Object.keys(sd.f).find(k=>k.toLowerCase()===String(n||'').trim().toLowerCase());
+  const a=fx(S.myTeam),b=fx(S.oppTeam);
+  if(!a||!b||a===b){el.hidden=true;return}
+  const r=sd.m[a]&&sd.m[a][b];el.hidden=false;
+  el.innerHTML=r?`Tournament matchup, last full season: <b>${esc(a)}</b> win <b>${Math.round(pct(r))}%</b> against ${esc(b)} over ${N(r)} games. <a href="#meta" data-a="seeMeta">See more</a>`:`No tournament games between ${esc(a)} and ${esc(b)} last season.`;
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-team]');if(t){$('mTeam').value=t.dataset.team;$('mVs').value='';renderMeta();scrollTo({top:0,behavior:'smooth'});return}
+  const v=e.target.closest('[data-vs]');if(v){$('mVs').value=v.dataset.vs;renderMeta();$('h2h').scrollIntoView({behavior:'smooth'});return}
+  const s=e.target.closest('[data-a=seeMeta]');if(s&&META){teamOpts();const sd=seasonData(),fx=n=>Object.keys(sd.f).find(k=>k.toLowerCase()===String(n||'').trim().toLowerCase());if(fx(S.myTeam))$('mTeam').value=fx(S.myTeam);if(fx(S.oppTeam))$('mVs').value=fx(S.oppTeam);renderMeta()}
+});
+$('mSeason').onchange=$('mMin').onchange=renderMeta;
+const _r2=render;render=function(){_r2();renderMM()};
+
+route();render();renderColl();
+}
+</script>
+</body>
+</html>
