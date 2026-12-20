@@ -1,0 +1,38 @@
+name: Update data from kt-data
+
+# kt-data refreshes on Monday evenings (Central European time), sometimes sooner
+# on a manual update. Check Monday night and again Tuesday morning (UTC), and
+# allow a manual run from the Actions tab. Only commits when the data changed.
+on:
+  schedule:
+    - cron: '0 23 * * 1'
+    - cron: '0 9 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild from kt-data
+        run: scripts/update_data.sh
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- meta.json st; then
+            echo "No new data."; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add meta.json st
+          git commit -m "Update data from kt-data ($(python3 -c "import json;print(json.load(open('meta.json'))['updated'])"))"
+          git push
